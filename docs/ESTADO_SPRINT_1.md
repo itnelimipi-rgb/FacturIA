@@ -1,10 +1,54 @@
-# Estado del sprint — 19 de octubre de 2026
+# Estado del sprint — 10 de noviembre de 2026
 
 Trabajo publicado en `sprint-1` del repositorio público, con autoría de la cuenta
 GitHub `d1512pb` del usuario y sin coautores de IA. `main` permanece intacto;
 no se creó PR ni se hizo merge. PostgreSQL local está habilitado y migrado.
 Railway staging está activo con datos sintéticos y límite duro de USD 10
 para recursos de todo el workspace.
+
+## Landing y demo simulado — 10 de noviembre
+
+Rama `demo-landing` (desde `sprint-1` @ `b554c90`), con commits sólo de la cuenta del
+usuario y sin push ni PR. Reemplaza la interfaz por una landing (`/`) y un demo
+simulado de «factura por chat» para florícolas de Villa Guerrero y Tenancingo
+(`/demo` y `/demo/facturas`). El diseño aprobado está en [diseno/](diseno/README.md).
+Backend, API, migraciones y motores no se modificaron; `/api/health` sigue igual.
+
+- **Interfaz anterior retirada** (`985e41b`): cuatro páginas (`/`, `/demo`, `/workspace`,
+  `/reset-password`), los 21 archivos de `src/components` y seis auxiliares que sólo ella
+  usaba, con las pruebas que dependían de ellos (434 → 385 pruebas). Se conservaron
+  `seed.ts` (fixture de siete archivos de pruebas), `useDialogFocus`, `format`, los
+  auxiliares que consume el asistente de la API y la lectura PDF/OCR del navegador.
+  **Ya no hay pantallas de registro, acceso ni recuperación de cuenta**: las cuentas sólo
+  se usan por API.
+- **Demo sólo en el navegador**: guion fijo, sin llamadas a ninguna API (tampoco a la de
+  Claude), sin base de datos y sin facturas reales; cada pantalla muestra «Demo con datos
+  de ejemplo. No emite facturas reales.». Una prueba vigila que ningún archivo de la
+  landing o del demo use `fetch`, `/api/`, código de servidor ni el almacenamiento del
+  navegador.
+- **Marca**: nombre (provisional), eslogan, contacto y colores en `src/lib/brand.ts`; Sora
+  e Inter con `next/font`, que descarga las fuentes al compilar (necesita red). Una prueba
+  vigila el contraste de los pares de color clave en claro y oscuro.
+- **Decisiones donde el diseño no define** (detalle en `diseno/GUION_DEMO.md`): texto libre
+  → respuesta fija; PDF, XML y «Enviar al cliente» → aviso «En el demo no se genera ni se
+  envía nada.»; la primera factura nueva lleva el folio EJ-0005 (el diseño muestra EJ-0001,
+  que ya existe en la lista); la sección «Hablemos» sólo aparece con una dirección real.
+- **Validación**: `npm run check` aprobado en cada commit; la suite final tiene **427
+  pruebas** (42 nuevas: guion, facturas de ejemplo, pantallas, landing, marca y vigilancia
+  de red). El recorrido en el navegador integrado cubrió landing, chat completo y «Mis
+  facturas» a 1440 y 390 px, en claro y oscuro, sin errores de consola ni solicitudes a
+  `/api/`.
+- **Una prueba heredada se ajustó**: el archivo `banco-con-error.csv` del paquete del dueño
+  se había editado a mano el 27 de octubre (formato DD/MM/AAAA) y la prueba del paquete
+  seguía esperando la variante con fechas ISO; ahora comprueba que arreglar sólo su fecha
+  imposible da los mismos siete movimientos que el archivo corregido.
+
+Pendiente: dirección de contacto real (con `contactEmail` vacío no se muestra «Hablemos»);
+decidir si se redespliega staging con esta rama (hoy sirve la interfaz anterior) y qué se
+hace con el paquete de prueba del dueño, que describe esa interfaz y cuyo ZIP y generador
+siguen produciendo el CSV con fechas ISO; una interfaz de cuentas si vuelve a hacer falta;
+los textos de ayuda del asistente de la API (`assistantService.ts`) que aún nombran Inicio,
+Movimientos, Documentos y Ayuda; y el nombre definitivo.
 
 ## Paquete para la prueba del dueño — 19 de octubre
 

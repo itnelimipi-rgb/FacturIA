@@ -6,6 +6,10 @@ octubre; navegación separada de la Entrega 2 publicada y comprobada localmente
 y en staging el 15 de octubre. Evidencia en `ESTADO_SPRINT_1.md` y `STAGING.md`. El plan completo sigue en curso.
 Base revisada: código de `8997e09`, demo desplegada y recorridos del frontend.
 
+> **Reemplazado el 10 de noviembre de 2026.** Este plan describe la interfaz de
+> `sprint-1`. La rama `demo-landing` la retiró y la sustituyó por una landing y un
+> demo simulado (ver `diseno/` y `ESTADO_SPRINT_1.md`); queda como histórico.
+
 ## Primera iteración — 13 de octubre
 
 Se incorporaron lenguaje de estados/acciones, Inicio con tareas según los datos,

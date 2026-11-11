@@ -182,6 +182,11 @@ Proyecto y configuración creados el 8 de octubre de 2026. Dominio asignado:
 y [espacio personal](https://web-staging-b090.up.railway.app/workspace). Consultar
 [estado del sprint](ESTADO_SPRINT_1.md) para el alcance de la verificación.
 
+Nota del 10 de noviembre de 2026: la rama `demo-landing` reemplaza esa interfaz por
+una landing y un demo simulado, y no tiene pantalla para `/workspace`. Staging sigue
+sirviendo la interfaz anterior mientras no se vuelva a anclar a un commit nuevo; el
+resto de este documento registra la evidencia de esa interfaz y no se reescribe.
+
 ## Incremento del 11 de octubre
 
 El código se publicó como `4b092620c74ccc8ab058ea9b24013c2f21458279` en

@@ -5,15 +5,39 @@ la promoción a `main` requiere pruebas en staging y aprobación del usuario.
 Los avances se publican como puntos de guardado en esa rama del repositorio
 público, con la cuenta `d1512pb` y sin coautores de IA. `main` continúa intacto.
 
+## Landing y demo (rama `demo-landing`)
+
+Esta rama, creada desde `sprint-1`, reemplaza la interfaz anterior por una landing
+y un demo simulado de «factura por chat» para florícolas de Villa Guerrero y
+Tenancingo. El backend (`src/server`, `src/app/api`, migraciones y motores) no
+cambió. El diseño aprobado está en [docs/diseno](docs/diseno/README.md).
+
+| Ruta | Qué es |
+| --- | --- |
+| `/` | Landing: qué hace, cómo funciona y por qué el asistente no inventa datos fiscales |
+| `/demo` | Chat simulado: pide RFC, código postal y régimen fiscal, muestra el resumen y «emite» una factura de ejemplo |
+| `/demo/facturas` | «Mis facturas» con datos de ejemplo, búsqueda y filtros por mes y cliente |
+
+El demo corre **sólo en el navegador** con un guion fijo: no llama a ninguna API
+(tampoco a la de Claude), no usa base de datos, no guarda nada y no emite facturas
+reales. Cada pantalla lo dice: «Demo con datos de ejemplo. No emite facturas
+reales.» El nombre (provisional), el eslogan, la dirección de contacto y los
+colores viven en `src/lib/brand.ts`; mientras `contactEmail` esté vacío no se
+muestra la sección «Hablemos».
+
 ## Modos
 
-- `/` y `/demo`: demostración con datos sintéticos y almacenamiento local del
-  navegador. Funciona sin base de datos; **Reiniciar ejemplos** restablece la demo.
-- `/workspace`: cuentas, sesiones, perfil y registros persistentes en PostgreSQL.
-  Requiere configurar la base y autenticación; comienza vacío por usuario.
+- `/`, `/demo` y `/demo/facturas`: landing y demo simulado, sin base de datos.
+- API (`/api/*`): cuentas, sesiones, perfil y registros persistentes en PostgreSQL.
+  Requiere configurar la base y la autenticación; comienza vacía por usuario.
+  **Esta rama no tiene pantallas para ella**: se retiró la interfaz de `/workspace`
+  (registro, acceso, recuperación y panel). La API se usa directamente y con los
+  scripts `scripts/verify-*-http.mjs`. `/api/health` no cambió.
 
-El staging está activo con datos sintéticos: [demo](https://web-staging-b090.up.railway.app/demo)
-y [espacio personal](https://web-staging-b090.up.railway.app/workspace).
+El staging sigue publicado con la interfaz anterior hasta que se vuelva a anclar a
+un commit nuevo: su [demo](https://web-staging-b090.up.railway.app/demo) y su
+[espacio personal](https://web-staging-b090.up.railway.app/workspace) no son los de
+esta rama.
 
 ## Prueba de uso sin ayuda
 
@@ -21,13 +45,20 @@ El [paquete de prueba](docs/prueba-usuario/00-EMPIEZA-AQUI.md) incluye un ZIP co
 archivos sintéticos y una hoja de nueve tareas, en PDF rellenable o Markdown.
 Extraer el ZIP y empezar por la hoja; no usar datos fiscales reales ni leer la
 clave de revisión antes de terminar. Preparar el paquete no acredita que la
-prueba de comprensión del propietario se haya realizado.
+prueba de comprensión del propietario se haya realizado. El paquete describe la
+interfaz anterior (la de staging): no aplica a la landing ni al demo de
+`demo-landing`.
 
 ## Funciones implementadas
 
 El incremento documental del **12 de octubre de 2026** está publicado y probado
 en staging. Los resultados actuales y los checkpoints anteriores se distinguen
 al final de este documento.
+
+Las funciones de interfaz que se describen abajo (carga de archivos, Inicio guiado,
+lectura de PDF/OCR y asistente local en el navegador, etc.) son las de la interfaz
+de `sprint-1` (`b554c90`) y **no existen en `demo-landing`**; el backend y la API
+que las respaldan sí se conservan.
 
 - Importación XML CFDI 3.3/4.0: estructura, namespace, UUID, RFC, fechas, importes,
   descuentos e impuestos. Revalidación en servidor para el espacio persistente.
@@ -104,8 +135,9 @@ npm ci
 npm run dev
 ```
 
-Abrir `http://localhost:3000/demo`. Para habilitar cuentas, copiar `.env.example`
-a `.env.local`, configurar un PostgreSQL **de pruebas**, URL de la aplicación y
+Abrir `http://localhost:3000/` (landing), `/demo` y `/demo/facturas`; no necesitan
+variables de entorno ni base de datos. Para habilitar la API de cuentas, copiar
+`.env.example` a `.env.local`, configurar un PostgreSQL **de pruebas**, URL de la aplicación y
 un secreto aleatorio de al menos 32 caracteres. Activar `ALLOW_SIGNUP=true` sólo
 durante el piloto supervisado. Después ejecutar:
 
@@ -119,7 +151,8 @@ el diseño inicial como referencia y no se aplica a este backend.
 `predev` y `prebuild` preparan workers, WASM y datos de idioma desde paquetes npm
 en `public/document-tools`, ignorado por Git. Los documentos no se envían a una
 API OCR; se procesan en el navegador. El guardado confirmado envía el original
-únicamente al backend de esta aplicación.
+únicamente al backend de esta aplicación. La pantalla que los usaba se retiró de
+esta rama; el código de apoyo se conserva.
 
 Para correo, priorizar `MAIL_PROVIDER=resend`, `RESEND_API_KEY` y `EMAIL_FROM`
 con remitente autorizado y un plan gratuito dentro de sus cuotas. No activar un
@@ -137,9 +170,18 @@ npm start
 
 `check` ejecuta lint, TypeScript, pruebas del código real y compilación de
 producción. Los scripts históricos de `tests/run_verification` delegan en la
-misma suite. Los fixtures son sintéticos y no tienen validez fiscal.
+misma suite. Los fixtures son sintéticos y no tienen validez fiscal. La compilación
+descarga las fuentes Sora e Inter con `next/font` y las sirve desde la propia
+aplicación: necesita red al compilar, no al ejecutar.
 
 ## Estado y próximo avance
+
+El 10 de noviembre de 2026 la rama `demo-landing` reemplazó la interfaz por la
+landing y el demo simulado (ver arriba y el [estado del sprint](docs/ESTADO_SPRINT_1.md)).
+`npm run check` pasó en cada commit y la suite quedó en **427 pruebas**. Lo que
+falta (dirección de contacto real, decidir si se redespliega staging con esta rama
+y qué se hace con el paquete de prueba del dueño) está en ese estado. Los párrafos
+siguientes narran la interfaz anterior.
 
 El 13 de octubre se implementó la primera iteración de frontend para usuarios
 sin conocimientos financieros: Inicio guiado, estados y acciones cotidianos,

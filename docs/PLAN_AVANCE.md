@@ -24,6 +24,8 @@ conciliaciones y puede consultar SAT para sus XML o activar un asistente local.
 Sus datos sobreviven
 al cierre del navegador y sólo son accesibles desde su cuenta. La demostración
 permanece disponible en `/demo`, con almacenamiento local y datos sintéticos.
+En la rama `demo-landing`, `/demo` es el chat simulado de la landing y no hay
+interfaz de cuentas (ver `ESTADO_SPRINT_1.md`).
 
 El primer producto funcional realiza **conciliación documental**. Verificar que
 un monto coincide con un CFDI no demuestra vigencia SAT, autenticidad del sello,
@@ -101,7 +103,8 @@ en navegador ni acredita calidad de la respuesta de IA.
   Cuotas compartidas: seis solicitudes por cuenta/minuto y una por documento/minuto.
 - Verificar transporte oficial y UI; ampliar a sincronización de una lista EFOS
   completa sólo con fuentes oficiales, procedencia y fecha de actualización.
-  La lista de ejemplo de `/demo` continúa siendo explícitamente demostrativa.
+  La lista de ejemplo de la demostración anterior (`/api/efos`) continúa siendo
+  explícitamente demostrativa; el demo nuevo no consulta EFOS.
 - Validar sellos/XSD/timbre y definir integración de emisión con PAC antes de
   ofrecer timbrado. La consulta de estado no sustituye estas verificaciones.
 - Reglas fiscales versionadas por régimen, periodo, moneda y tipo de

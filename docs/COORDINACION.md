@@ -1,10 +1,13 @@
 # Coordinación de trabajo
 
-El trabajo activo está en `sprint-1`. La demo y el espacio autenticado comparten
-componentes, pero no almacenamiento ni datos. Consultar `docs/PLAN_AVANCE.md` y
-`docs/STAGING.md` antes de continuar.
-La prioridad actual es frontend y experiencia para personas sin conocimientos
-financieros: seguir `docs/PLAN_FRONTEND_UX.md`. La primera iteración de lenguaje,
+El trabajo activo está en `sprint-1`. La rama `demo-landing` (creada desde ella)
+reemplaza la interfaz por una landing y un demo simulado sin tocar el backend: ver
+`docs/diseno/` y la entrada del 10 de noviembre en `docs/ESTADO_SPRINT_1.md`.
+Consultar `docs/PLAN_AVANCE.md` y `docs/STAGING.md` antes de continuar.
+`docs/PLAN_FRONTEND_UX.md` describe la interfaz anterior y queda como histórico:
+en `demo-landing` esas pantallas ya no existen y tampoco hay interfaz de cuentas.
+En `sprint-1` la prioridad era frontend y experiencia para personas sin conocimientos
+financieros. La primera iteración de lenguaje,
 acciones e Inicio guiado está publicada y comprobada en staging; la navegación
 separada (Inicio/Movimientos/Documentos/Ayuda) está publicada y comprobada en staging. Consultar
 la evidencia del sprint antes de ampliar recorridos. El plan completo y la prueba de comprensión con el

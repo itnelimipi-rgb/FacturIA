@@ -6,7 +6,8 @@ del staging autorizado en Railway. Las pruebas de cuentas usan datos sintéticos
 ## Configuración
 
 - Aplicación: `http://127.0.0.1:3000`.
-- Demo: `/demo`; espacio con cuentas: `/workspace`.
+- Landing y demo: `/`, `/demo` y `/demo/facturas`, sin base de datos. La API de
+  cuentas (`/api/*`) sí usa esta base; en la rama `demo-landing` no hay pantalla para ella.
 - PostgreSQL: sólo `127.0.0.1:54329`.
 - Base propia: `facturia_staging`; rol de aplicación: `facturia_app`.
 - Cluster y registros: `.facturia-local/postgres/` (ignorado por Git).
