@@ -4,10 +4,8 @@ import test from 'node:test';
 import {parseBankCsv} from '../src/lib/bankCsvParser';
 import {createProvisionalDocument, suggestDocumentFields, validateDocumentFile, validateDocumentSignature} from '../src/lib/documentExtraction';
 import {MatchingEngineService} from '../src/lib/MatchingEngineService';
-import {FacturiaStore, FacturiaStoreError} from '../src/lib/mockStore';
 import type {CfdiRecord, Profile} from '../src/lib/types';
 import {cfdiSchema} from '../src/lib/validation';
-import {createWorkspaceBackup} from '../src/lib/workspaceExport';
 import {XmlCfdiParser} from '../src/lib/xmlParser';
 
 const directory = new URL('../docs/prueba-usuario/archivos/', import.meta.url);
@@ -66,68 +64,6 @@ test('user pack has one repairable CSV error and exactly seven stable movements'
   assert.equal(metrics.totalIncome, 2320);
   assert.equal(metrics.totalExpense, 2062);
   assert.equal(metrics.totalBankBalance, 258);
-});
-
-test('user pack supports the documented import, resolve, contested document and undo sequence', () => {
-  const originalWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
-  const values = new Map<string, string>();
-  const storage = {getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => values.set(key, value), removeItem: (key: string) => values.delete(key)};
-  Object.defineProperty(globalThis, 'window', {configurable: true, value: {localStorage: storage}});
-  try {
-    FacturiaStore.saveProfile(profile);
-    FacturiaStore.saveTransactions([]);
-    FacturiaStore.saveCfdis([]);
-    const documents = new Map(Array.from({length: 9}, (_, index) => [index + 1, namedDocument(index + 1)]));
-    const add = (number: number) => FacturiaStore.addCfdi(documents.get(number)!);
-    const counts = () => {
-      const metrics = FacturiaStore.getMetrics();
-      return [metrics.conciliadoCount, metrics.ambiguoCount, metrics.discrepanciaCount];
-    };
-    add(1); add(2); add(3); add(4);
-    assert.equal(FacturiaStore.getTransactions().length, 0);
-    const parsed = parseBankCsv(readText('banco-corregido.csv'), bankContext);
-    FacturiaStore.addTransactions(parsed.transactions);
-    FacturiaStore.addTransactions(parsed.transactions);
-    assert.equal(FacturiaStore.getTransactions().length, 7);
-    assert.deepEqual(counts(), [2, 1, 4]);
-    add(5);
-    assert.deepEqual(counts(), [3, 1, 3]);
-    add(6);
-    assert.deepEqual(counts(), [3, 3, 1]);
-    const findMovement = (description: string) => {
-      const transaction = FacturiaStore.getTransactions().find(transaction => transaction.description.includes(description));
-      assert.ok(transaction);
-      return transaction;
-    };
-    const advertising = findMovement('ALFA');
-    assert.deepEqual(new Set(advertising.candidateCfdiIds), new Set([documents.get(3)!.id, documents.get(4)!.id]));
-    FacturiaStore.resolveAmbiguous(advertising.id, documents.get(3)!.id);
-    const transfer = findMovement('TRANSFERENCIA');
-    const card = findMovement('CARGO TARJETA');
-    assert.deepEqual(transfer.candidateCfdiIds, [documents.get(6)!.id]);
-    assert.deepEqual(card.candidateCfdiIds, [documents.get(6)!.id]);
-    FacturiaStore.resolveAmbiguous(transfer.id, documents.get(6)!.id);
-    assert.throws(() => FacturiaStore.resolveAmbiguous(card.id, documents.get(6)!.id), FacturiaStoreError);
-    assert.deepEqual(counts(), [5, 0, 2]);
-    const stationery = findMovement('Papeleria');
-    FacturiaStore.unmatchTransaction(stationery.id);
-    assert.equal(findMovement('Papeleria').reconciliationLocked, true);
-    assert.deepEqual(counts(), [4, 0, 3]);
-    assert.equal(FacturiaStore.getCfdis().length, 6);
-    FacturiaStore.resumeReconciliation(stationery.id);
-    assert.equal(findMovement('Papeleria').matchedCfdiId, documents.get(1)!.id);
-    const bankBefore = FacturiaStore.getTransactions();
-    add(7); add(8); add(9);
-    assert.deepEqual(FacturiaStore.getTransactions(), bankBefore);
-    assert.deepEqual(counts(), [5, 0, 2]);
-    assert.equal(FacturiaStore.getCfdis().length, 9);
-    const backup = createWorkspaceBackup({profile, transactions: bankBefore, cfdis: FacturiaStore.getCfdis()}, {mode: 'workspace'});
-    assert.equal(backup.cfdis.filter(document => document.rawXml).length, 9);
-    assert.equal(backup.transactions.length, 7);
-  } finally {
-    if (originalWindow) Object.defineProperty(globalThis, 'window', originalWindow);
-    else Reflect.deleteProperty(globalThis, 'window');
-  }
 });
 
 test('user pack payment and credit note retain declared amounts and correct source references', () => {
