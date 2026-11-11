@@ -30,6 +30,14 @@ Tema claro y oscuro llevan los mismos roles:
 | `green` | `#106c3e` | `#72d699` | «Emitida», «Guardada en Mis facturas» |
 | `green-tint` | `#defae6` | `#0c341e` | Fondo de esos avisos |
 
+**En el código** (`src/lib/brand.ts`) tres roles cambian de nombre para leerse solos:
+`ink2` → `inkMuted` (`--ink-muted`, clase `text-ink-muted`), `cyan-h` → `cyanHover` y
+`cyan-p` → `cyanPressed`. Los demás conservan el nombre (`bg` → `--bg` y `bg-bg`;
+`cyan-deep` → `--cyan-deep` y `text-cyan-deep`). `layout.tsx` publica las variables
+(claro por defecto, oscuro con `prefers-color-scheme`) y `src/app/globals.css` las
+expone a Tailwind descartando su paleta por defecto: solo existen las clases de color
+de esta tabla. Para cambiar un color o el nombre del producto se edita solo `brand.ts`.
+
 Contrastes (WCAG 2.x, calculados con estos valores):
 
 | Par | Claro | Oscuro |

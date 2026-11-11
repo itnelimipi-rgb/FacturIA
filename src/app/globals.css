@@ -1,171 +1,121 @@
-@import url("https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap");
 @import "tailwindcss";
 @config "../../tailwind.config.js";
 
-:root {
-  --bg: oklch(0.16 0.02 260);
-  --bg-soft: oklch(0.18 0.02 260);
-  --card: oklch(0.21 0.025 260);
-  --card-hover: oklch(0.24 0.028 260);
-  --fg: oklch(0.97 0.01 240);
-  --muted: oklch(0.68 0.03 250);
-  --border: oklch(0.30 0.03 260);
-  --primary: oklch(0.78 0.15 195);
-  --primary-fg: oklch(0.15 0.03 260);
-  --accent: oklch(0.65 0.20 295);
-  --success: oklch(0.72 0.17 155);
-  --warning: oklch(0.80 0.16 75);
-  --destructive: oklch(0.65 0.22 25);
-  --gradient: linear-gradient(135deg, var(--primary), var(--accent));
-  --glow: 0 0 50px -12px oklch(0.78 0.15 195 / 0.45);
+/*
+ * Los valores de los colores viven en src/lib/brand.ts: layout.tsx publica las variables
+ * (--bg, --ink, --cyan…, claro y oscuro) y aquí solo se exponen como utilidades de Tailwind
+ * (bg-bg, text-ink, border-edge, bg-cyan…). Se descarta la paleta por defecto de Tailwind a propósito:
+ * si una clase de color no existe aquí, no se genera.
+ */
+@theme {
+  --color-*: initial;
 }
 
-body {
-  background:
-    radial-gradient(ellipse 900px 500px at 15% -10%, oklch(0.65 0.20 295 / 0.18), transparent),
-    radial-gradient(ellipse 900px 500px at 100% 0%, oklch(0.78 0.15 195 / 0.14), transparent),
-    var(--bg);
-  color: var(--fg);
-  font-family: 'Inter', sans-serif;
-  min-height: 100vh;
-  -webkit-font-smoothing: antialiased;
+@theme inline {
+  --color-bg: var(--bg);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-frame: var(--frame);
+  --color-edge: var(--edge);
+  --color-bubble: var(--bubble);
+  --color-on-bubble: var(--on-bubble);
+  --color-cyan: var(--cyan);
+  --color-cyan-hover: var(--cyan-hover);
+  --color-cyan-pressed: var(--cyan-pressed);
+  --color-on-cyan: var(--on-cyan);
+  --color-cyan-deep: var(--cyan-deep);
+  --color-cyan-tint: var(--cyan-tint);
+  --color-violet: var(--violet);
+  --color-violet-tint: var(--violet-tint);
+  --color-green: var(--green);
+  --color-green-tint: var(--green-tint);
+
+  /* next/font define --font-inter y --font-sora en <html> (src/app/fonts.ts). */
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-sora), var(--font-inter), system-ui, sans-serif;
 }
 
-.font-sora {
-  font-family: 'Sora', sans-serif;
-}
-
-.font-inter {
-  font-family: 'Inter', sans-serif;
-}
-
-.font-mono {
-  font-family: 'JetBrains Mono', monospace;
-}
-
-.bg-fintech-gradient {
-  background: var(--gradient);
-}
-
-.bg-fintech-card {
-  background: var(--card);
-}
-
-.bg-fintech-soft {
-  background: var(--bg-soft);
-}
-
-.border-fintech {
-  border-color: var(--border);
-}
-
-.text-fintech-muted {
-  color: var(--muted);
-}
-
-.text-fintech-primary {
-  color: var(--primary);
-}
-
-.text-fintech-success {
-  color: var(--success);
-}
-
-.text-fintech-warning {
-  color: var(--warning);
-}
-
-.text-fintech-destructive {
-  color: var(--destructive);
-}
-
-.shadow-glow {
-  box-shadow: var(--glow);
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
+@layer base {
+  html {
+    color-scheme: light dark;
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.55;
+    text-wrap: pretty;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--cyan-deep);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--cyan) 35%, transparent);
   }
 }
 
-.animate-fade-in {
-  animation: fadeIn 0.35s ease forwards;
-}
-
-@keyframes blink {
-  0%, 60%, 100% { opacity: 0.3; }
-  30% { opacity: 1; }
-}
-
-.typing-dot:nth-child(1) { animation: blink 1.2s infinite; }
-.typing-dot:nth-child(2) { animation: blink 1.2s infinite 0.2s; }
-.typing-dot:nth-child(3) { animation: blink 1.2s infinite 0.4s; }
-
-.facturia-app .text-xs,
-.facturia-app [class~="text-[10px]"],
-.facturia-app [class~="text-[11px]"] {
-  font-size: 0.875rem;
-  line-height: 1.5;
-}
-
-.facturia-app button,
-.facturia-app summary {
-  min-height: 40px;
-}
-
-.facturia-app #document-upload,
-.facturia-app #bank-upload,
-.facturia-app #workspace-documents,
-.facturia-app #workspace-home,
-.facturia-app #workspace-movements-page,
-.facturia-app #workspace-documents-page,
-.facturia-app #workspace-help,
-.facturia-app #workspace-movements {
-  scroll-margin-top: var(--facturia-header-offset, 16px);
-}
-
-:where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 3px;
-}
-
-@media (max-width: 640px) {
-  .facturia-app button,
-  .facturia-app summary {
-    min-height: 44px;
+/*
+ * Marco «blueprint» del sistema Industry (docs/diseno/TOKENS.md): borde de 1 px y cuatro marcas «+»
+ * de 11 px en las esquinas, 6 px fuera del borde. Uso:
+ *   <div class="blueprint"><i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>…</div>
+ */
+@layer components {
+  .blueprint {
+    position: relative;
+    border: 1px solid var(--frame);
+    border-radius: 0;
   }
+
+  .blueprint > .corner {
+    position: absolute;
+    width: 11px;
+    height: 11px;
+    color: color-mix(in srgb, var(--ink) 55%, transparent);
+    pointer-events: none;
+  }
+
+  .blueprint > .corner::before,
+  .blueprint > .corner::after {
+    content: "";
+    position: absolute;
+    background: currentColor;
+  }
+
+  .blueprint > .corner::before {
+    left: 5px;
+    top: 0;
+    width: 1px;
+    height: 100%;
+  }
+
+  .blueprint > .corner::after {
+    top: 5px;
+    left: 0;
+    width: 100%;
+    height: 1px;
+  }
+
+  .blueprint > .corner.tl { top: -6px; left: -6px; }
+  .blueprint > .corner.tr { top: -6px; right: -6px; }
+  .blueprint > .corner.bl { bottom: -6px; left: -6px; }
+  .blueprint > .corner.br { bottom: -6px; right: -6px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-}
-
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--border);
-  border-radius: 9999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: oklch(0.40 0.03 260);
 }
