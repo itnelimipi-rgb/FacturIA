@@ -1,10 +1,44 @@
-# Estado del sprint — 13 de octubre de 2026
+# Estado del sprint — 19 de octubre de 2026
 
 Trabajo publicado en `sprint-1` del repositorio público, con autoría de la cuenta
 GitHub `d1512pb` del usuario y sin coautores de IA. `main` permanece intacto;
 no se creó PR ni se hizo merge. PostgreSQL local está habilitado y migrado.
 Railway staging está activo con datos sintéticos y límite duro de USD 10
 para recursos de todo el workspace.
+
+## Paquete para la prueba del dueño — 19 de octubre
+
+Preparado localmente en `docs/prueba-usuario`, sin cambios en la aplicación ni
+nuevo despliegue. `FacturIA-prueba-usuario.zip` contiene 15 archivos: instrucciones,
+hoja de nueve tareas en PDF rellenable y Markdown, nueve XML sintéticos, un ticket
+PDF y dos CSV (con error y corregido). La clave `PARA-REVISAR-DESPUES.md` queda
+fuera del ZIP. No incluye cuentas ni contraseñas; el participante crea su cuenta
+de prueba. La hoja queda en blanco y no acredita una prueba humana completada.
+
+Validación técnica:
+
+- Cinco regresiones nuevas usan parser XML, esquema, importador CSV, motor,
+  almacenamiento demo y respaldo reales. `npm run check`: **422/422 pruebas**,
+  lint, TypeScript y build aprobados. No se modifican dependencias.
+- Se revisaron visualmente las 11 páginas de la hoja y el ticket. Los 59 campos
+  del formulario se comprobaron vacíos y, en una copia descartable, se rellenaron
+  y reabrieron con valores y apariencias coincidentes. ZIP íntegro y reproducible
+  con el mismo SHA-256 al regenerarlo. No se incluyen las notas de ese ensayo.
+- Nueve comprobaciones HTTP contra la versión compilada local, con cuenta nueva
+  sintética: importaciones, deduplicación, pendientes, decisiones, rechazo del
+  doble vínculo, quitar/reanudar, pago/nota sin movimientos inventados, PDF
+  privado con hash idéntico, copia con XML, rechazo de restauración sobre cuenta
+  ocupada y persistencia al volver a entrar. Sesiones HTTP de prueba cerradas.
+- En navegador local se observaron los diez documentos y siete movimientos,
+  el pago parcial con su factura referenciada, la extracción real del ticket PDF,
+  la edición del proveedor y habilitación de guardar tras revisar. Se descartó
+  esa segunda lectura para no duplicar el provisional ya guardado por HTTP.
+  El CSV incorrecto mostró un error en línea 5 y ningún movimiento agregado.
+
+La comprobación inicial local necesitó iniciar web y PostgreSQL fuera del
+aislamiento de red de la herramienta; no se cambió el firewall ni Railway.
+Las credenciales sintéticas y los resultados de diagnóstico permanecen sólo en
+caché ignorada. La prueba del propietario y el cierre del sprint siguen pendientes.
 
 ## Navegación separada — 15 de octubre
 

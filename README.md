@@ -15,6 +15,14 @@ público, con la cuenta `d1512pb` y sin coautores de IA. `main` continúa intact
 El staging está activo con datos sintéticos: [demo](https://web-staging-b090.up.railway.app/demo)
 y [espacio personal](https://web-staging-b090.up.railway.app/workspace).
 
+## Prueba de uso sin ayuda
+
+El [paquete de prueba](docs/prueba-usuario/00-EMPIEZA-AQUI.md) incluye un ZIP con
+archivos sintéticos y una hoja de nueve tareas, en PDF rellenable o Markdown.
+Extraer el ZIP y empezar por la hoja; no usar datos fiscales reales ni leer la
+clave de revisión antes de terminar. Preparar el paquete no acredita que la
+prueba de comprensión del propietario se haya realizado.
+
 ## Funciones implementadas
 
 El incremento documental del **12 de octubre de 2026** está publicado y probado

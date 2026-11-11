@@ -305,6 +305,12 @@ teclado, sin truncar significado, esconder acciones o depender exclusivamente de
 
 ## Comprobación de comprensión sin contexto
 
+Paquete preparado el 19 de octubre de 2026:
+[`docs/prueba-usuario`](prueba-usuario/00-EMPIEZA-AQUI.md), con nueve XML sintéticos,
+un ticket PDF, un CSV con error y su alternativa corregida, y hoja de nueve tareas
+en PDF rellenable y Markdown. El ZIP excluye la clave de revisión. La hoja queda
+sin responder: la validación técnica de los archivos no sustituye la prueba del dueño.
+
 Preparar archivos y cuentas sintéticos. Mostrar la app sin explicar vocabulario ni
 dar instrucciones sobre qué botón usar. Pedir al dueño tareas, no un tour guiado:
 
