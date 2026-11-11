@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="_ds/industry-6598109e-4ee7-4a27-b298-4cb24e84c8a6/styles.css">
+  <script src="_ds/industry-6598109e-4ee7-4a27-b298-4cb24e84c8a6/_ds_bundle.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>input::placeholder{color:var(--ink2);opacity:1}</style>
+</helmet>
+<div class="blueprint" style="color-scheme:{{ scheme }};--bg:light-dark(#f8fafd,#061226);--paper:light-dark(#ffffff,#0d1d34);--ink:light-dark(#0b1d36,#edf2f8);--ink2:light-dark(#42546b,#abb9cb);--line:light-dark(#c4cfdb,#25364f);--frame:light-dark(#b0bfcf,#35496a);--edge:light-dark(#6e8398,#5e738f);--bubble:light-dark(#102c5a,#223f6f);--on-bubble:light-dark(#ffffff,#f1f6fa);--cyan:#49d2ea;--cyan-h:light-dark(#2dbed7,#5de2fb);--cyan-p:light-dark(#17aac1,#89f0ff);--on-cyan:#0b1d36;--cyan-deep:light-dark(#006a84,#5fd8e9);--cyan-tint:light-dark(#e0f7fb,#00323e);--violet:light-dark(#6443cc,#b6aaff);--violet-tint:light-dark(#efedff,#2e2553);--green:light-dark(#106c3e,#72d699);--green-tint:light-dark(#defae6,#0c341e);--color-text:var(--ink);--color-divider:var(--frame);width:{{ rootW }};height:{{ rootH }};background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:16px;line-height:1.5;text-wrap:pretty">
+  <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+
+  <sc-if value="{{ isMobile }}" hint-placeholder-val="{{ true }}">
+    <div style="position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden">
+      <div role="note" style="flex:none;min-height:32px;display:flex;align-items:center;justify-content:center;padding:0 12px;background:var(--violet-tint);color:var(--violet);font-size:12px;font-weight:600;line-height:1.3;text-align:center">Demo con datos de ejemplo. No emite facturas reales.</div>
+      <div style="flex:none;height:60px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px 0 20px;border-bottom:1px solid var(--line)">
+        <span style="display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25;font-size:22px;font-family:{{ wm.ff }};font-weight:{{ wm.fw }};letter-spacing:{{ wm.ls }};text-transform:{{ wm.tt }};color:var(--ink)">{{ wm.head }}<span style="font-weight:{{ wm.tw }};color:{{ wm.tc }};background:{{ wm.tb }};padding:{{ wm.tp }}">{{ wm.tail }}</span></span>
+        <a href="#1c" style="display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid var(--edge);color:var(--ink);font-size:14px;font-weight:600;text-decoration:none" style-hover="background:var(--cyan-tint)" style-active="background:var(--cyan)" style-focus="outline:2px solid var(--cyan-deep);outline-offset:2px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;display:block"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path><path d="M13 8H7"></path><path d="M17 12H7"></path></svg>Chat</a>
+      </div>
+      <div style="flex:1;min-height:0;overflow-y:auto;padding:20px 20px 0">
+        <h1 style="margin:0 0 16px;font-family:Sora,Inter,sans-serif;font-weight:600;font-size:28px;line-height:1.1;letter-spacing:-0.025em;color:var(--ink)">Mis facturas</h1>
+        <div style="display:grid;gap:12px">
+          <label style="display:grid;gap:6px">
+            <span style="font-size:13px;font-weight:600;color:var(--ink)">Buscar</span>
+            <span style="position:relative;display:block">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--ink2)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position:absolute;left:14px;top:15px;pointer-events:none;display:block"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+              <input type="text" inputmode="search" value="{{ q }}" onChange="{{ onQ }}" placeholder="Cliente o folio" autocomplete="off" style="width:100%;min-height:48px;padding:0 14px 0 44px;border:1px solid var(--edge);border-radius:0;background:var(--paper);color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:16px" style-focus="outline:2px solid var(--cyan-deep);outline-offset:2px;border-color:var(--cyan-deep)">
+            </span>
+          </label>
+          <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px">
+            <label style="display:grid;gap:6px;min-width:0">
+              <span style="font-size:13px;font-weight:600;color:var(--ink)">Mes</span>
+              <span style="position:relative;display:block">
+                <select value="{{ month }}" onChange="{{ onMonth }}" style="appearance:none;-webkit-appearance:none;width:100%;min-height:48px;padding:0 40px 0 14px;border:1px solid var(--edge);border-radius:0;background:var(--paper);color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:16px" style-focus="outline:2px solid var(--cyan-deep);outline-offset:2px;border-color:var(--cyan-deep)">
+                  <option value="">Todos</option>
+                  <option value="2026-11">Noviembre 2026</option>
+                  <option value="2026-10">Octubre 2026</option>
+                  <option value="2026-09">Septiembre 2026</option>
+                </select>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position:absolute;right:12px;top:15px;pointer-events:none;display:block"><path d="m6 9 6 6 6-6"></path></svg>
+              </span>
+            </label>
+            <label style="display:grid;gap:6px;min-width:0">
+              <span style="font-size:13px;font-weight:600;color:var(--ink)">Cliente</span>
+              <span style="position:relative;display:block">
+                <select value="{{ client }}" onChange="{{ onClient }}" style="appearance:none;-webkit-appearance:none;width:100%;min-height:48px;padding:0 40px 0 14px;border:1px solid var(--edge);border-radius:0;background:var(--paper);color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:16px" style-focus="outline:2px solid var(--cyan-deep);outline-offset:2px;border-color:var(--cyan-deep)">
+                  <option value="">Todos</option>
+                  <option value="Cliente Ejemplo, S.A. de C.V.">Cliente Ejemplo, S.A. de C.V.</option>
+                  <option value="Cliente Ejemplo 2, S. de R.L. de C.V.">Cliente Ejemplo 2, S. de R.L. de C.V.</option>
+                  <option value="Cliente Ejemplo 3, S.A.P.I. de C.V.">Cliente Ejemplo 3, S.A.P.I. de C.V.</option>
+                </select>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position:absolute;right:12px;top:15px;pointer-events:none;display:block"><path d="m6 9 6 6 6-6"></path></svg>
+              </span>
+            </label>
+          </div>
+        </div>
+        <p role="status" style="margin:18px 0 0;font-size:13px;font-weight:600;color:var(--ink2)">{{ count }} · Importes de ejemplo</p>
+        <sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ false }}">
+          <p style="margin:16px 0 0;padding:16px;border:1px dashed var(--edge);font-size:15px;color:var(--ink2)">No hay facturas con esos filtros. Prueba con otro mes o cliente.</p>
+        </sc-if>
+        <ul role="list" style="list-style:none;margin:6px 0 0;padding:0">
+          <sc-for list="{{ items }}" as="it" hint-placeholder-count="3">
+            <li style="display:grid;gap:10px;padding:16px 0;border-bottom:1px solid var(--line)">
+              <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px">
+                <span style="min-width:0;font-size:16px;font-weight:600;line-height:1.3;color:var(--ink)">{{ it.client }}</span>
+                <span style="flex:none;font-family:Sora,Inter,sans-serif;font-weight:600;font-size:16px;font-variant-numeric:tabular-nums;color:var(--ink)">{{ it.total }}</span>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px">
+                <span style="font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums">{{ it.date }} · {{ it.folioLabel }}</span>
+                <sc-if value="{{ it.isIssued }}" hint-placeholder-val="{{ true }}">
+                  <span style="display:inline-flex;align-items:center;gap:6px;padding:5px 9px;background:var(--green-tint);color:var(--green);font-size:12.5px;font-weight:600;line-height:1.2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;display:block"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg>Emitida</span>
+                </sc-if>
+                <sc-if value="{{ it.isDraft }}" hint-placeholder-val="{{ false }}">
+                  <span style="display:inline-flex;align-items:center;gap:6px;padding:5px 9px;background:var(--violet-tint);color:var(--violet);font-size:12.5px;font-weight:600;line-height:1.2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;display:block"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>Borrador: faltan datos</span>
+                </sc-if>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px">
+                <sc-if value="{{ it.isIssued }}" hint-placeholder-val="{{ true }}">
+                  <button type="button" aria-label="{{ it.pdfLabel }}" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:96px;min-height:44px;padding:0 14px;border:1px solid var(--edge);border-radius:0;background:transparent;color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:14px;font-weight:600;cursor:pointer" style-hover="background:var(--cyan-tint)" style-active="background:var(--cyan)" style-focus="outline:2px solid var(--cyan-deep);outline-offset:2px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;display:block"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" x2="12" y1="15" y2="3"></line></svg>PDF</button>
+                  <button type="button" aria-label="{{ it.xmlLabel }}" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:96px;min-height:44px;padding:0 14px;border:1px solid var(--edge);border-radius:0;background:transparent;color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:14px;font-weight:600;cursor:pointer" style-hover="background:var(--cyan-tint)" style-active="background:var(--cyan)" style-focus="outline:2px solid var(--cyan-deep);outline-offset:2px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;display:block"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" x2="12" y1="15" y2="3"></line></svg>XML</button>
+                </sc-if>
+                <sc-if value="{{ it.isDraft }}" hint-placeholder-val="{{ false }}">
+                  <button type="button" aria-label="{{ it.fillLabel }}" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--edge);border-radius:0;background:transparent;color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:14px;font-weight:600;cursor:pointer" style-hover="background:var(--cyan-tint)" style-active="background:var(--cyan)" style-focus="outline:2px solid var(--cyan-deep);outline-offset:2px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;display:block"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>Completar datos</button>
+                </sc-if>
+              </div>
+            </li>
+          </sc-for>
+        </ul>
+      </div>
+      <div style="flex:none;padding:14px 20px 20px;border-top:1px solid var(--line);background:var(--bg)">
+        <button class="blueprint" type="button" style="width:100%;min-height:52px;display:flex;align-items:center;justify-content:center;gap:10px;border-color:var(--cyan);background:var(--cyan);color:var(--on-cyan);font-family:Inter,system-ui,sans-serif;font-size:16px;font-weight:600;cursor:pointer" style-hover="background:var(--cyan-h);border-color:var(--cyan-h)" style-active="background:var(--cyan-p);border-color:var(--cyan-p)" style-focus="outline:2px solid var(--cyan-deep);outline-offset:4px">
+          <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;display:block"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>Nueva factura
+        </button>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isDesktop }}" hint-placeholder-val="{{ false }}">
+    <div>
+      <div role="note" style="min-height:32px;display:flex;align-items:center;justify-content:center;padding:0 16px;background:var(--violet-tint);color:var(--violet);font-size:12.5px;font-weight:600;line-height:1.3;text-align:center">Demo con datos de ejemplo. No emite facturas reales.</div>
+      <div style="height:76px;display:flex;align-items:center;gap:40px;padding:0 56px;border-bottom:1px solid var(--line)">
+        <span style="display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25;font-size:24px;font-family:{{ wm.ff }};font-weight:{{ wm.fw }};letter-spacing:{{ wm.ls }};text-transform:{{ wm.tt }};color:var(--ink)">{{ wm.head }}<span style="font-weight:{{ wm.tw }};color:{{ wm.tc }};background:{{ wm.tb }};padding:{{ wm.tp }}">{{ wm.tail }}</span></span>
+        <nav aria-label="Principal" style="display:flex;align-items:center;gap:4px;align-self:stretch">
+          <a href="#1c" style="display:inline-flex;align-items:center;align-self:stretch;gap:8px;padding:0 14px;color:var(--ink);font-size:15px;font-weight:500;text-decoration:none" style-hover="color:var(--cyan-deep)" style-focus="outline:2px solid var(--cyan-deep);outline-offset:-2px">Chat</a>
+          <a href="#1d" aria-current="page" style="display:inline-flex;align-items:center;align-self:stretch;gap:8px;padding:0 14px;color:var(--ink);font-size:15px;font-weight:600;text-decoration:none;box-shadow:inset 0 -3px 0 var(--cyan-deep)" style-focus="outline:2px solid var(--cyan-deep);outline-offset:-2px">Mis facturas</a>
+        </nav>
+      </div>
+      <div style="padding:40px 56px 36px">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px">
+          <h1 style="margin:0;font-family:Sora,Inter,sans-serif;font-weight:600;font-size:36px;line-height:1.1;letter-spacing:-0.03em;color:var(--ink)">Mis facturas</h1>
+          <button class="blueprint" type="button" style="display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 26px;border-color:var(--cyan);background:var(--cyan);color:var(--on-cyan);font-family:Inter,system-ui,sans-serif;font-size:16px;font-weight:600;cursor:pointer" style-hover="background:var(--cyan-h);border-color:var(--cyan-h)" style-active="background:var(--cyan-p);border-color:var(--cyan-p)" style-focus="outline:2px solid var(--cyan-deep);outline-offset:4px">
+            <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;display:block"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>Nueva factura
+          </button>
+        </div>
+        <div style="margin-top:28px;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,.9fr) minmax(0,1.2fr);gap:16px">
+          <label style="display:grid;gap:6px">
+            <span style="font-size:13px;font-weight:600;color:var(--ink)">Buscar</span>
+            <span style="position:relative;display:block">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--ink2)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position:absolute;left:14px;top:15px;pointer-events:none;display:block"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+              <input type="text" inputmode="search" value="{{ q }}" onChange="{{ onQ }}" placeholder="Cliente o folio" autocomplete="off" style="width:100%;min-height:48px;padding:0 14px 0 44px;border:1px solid var(--edge);border-radius:0;background:var(--paper);color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:16px" style-focus="outline:2px solid var(--cyan-deep);outline-offset:2px;border-color:var(--cyan-deep)">
+            </span>
+          </label>
+          <label style="display:grid;gap:6px">
+            <span style="font-size:13px;font-weight:600;color:var(--ink)">Mes</span>
+            <span style="position:relative;display:block">
+              <select value="{{ month }}" onChange="{{ onMonth }}" style="appearance:none;-webkit-appearance:none;width:100%;min-height:48px;padding:0 40px 0 14px;border:1px solid var(--edge);border-radius:0;background:var(--paper);color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:16px" style-focus="outline:2px solid var(--cyan-deep);outline-offset:2px;border-color:var(--cyan-deep)">
+                <option value="">Todos los meses</option>
+                <option value="2026-11">Noviembre 2026</option>
+                <option value="2026-10">Octubre 2026</option>
+                <option value="2026-09">Septiembre 2026</option>
+              </select>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position:absolute;right:12px;top:15px;pointer-events:none;display:block"><path d="m6 9 6 6 6-6"></path></svg>
+            </span>
+          </label>
+          <label style="display:grid;gap:6px">
+            <span style="font-size:13px;font-weight:600;color:var(--ink)">Cliente</span>
+            <span style="position:relative;display:block">
+              <select value="{{ client }}" onChange="{{ onClient }}" style="appearance:none;-webkit-appearance:none;width:100%;min-height:48px;padding:0 40px 0 14px;border:1px solid var(--edge);border-radius:0;background:var(--paper);color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:16px" style-focus="outline:2px solid var(--cyan-deep);outline-offset:2px;border-color:var(--cyan-deep)">
+                <option value="">Todos los clientes</option>
+                <option value="Cliente Ejemplo, S.A. de C.V.">Cliente Ejemplo, S.A. de C.V.</option>
+                <option value="Cliente Ejemplo 2, S. de R.L. de C.V.">Cliente Ejemplo 2, S. de R.L. de C.V.</option>
+                <option value="Cliente Ejemplo 3, S.A.P.I. de C.V.">Cliente Ejemplo 3, S.A.P.I. de C.V.</option>
+              </select>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position:absolute;right:12px;top:15px;pointer-events:none;display:block"><path d="m6 9 6 6 6-6"></path></svg>
+            </span>
+          </label>
+        </div>
+        <p role="status" style="margin:28px 0 14px;font-size:13px;font-weight:600;color:var(--ink2)">{{ count }} · Importes de ejemplo</p>
+        <div class="blueprint" role="table" aria-label="Lista de facturas">
+          <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+          <div role="row" style="display:grid;grid-template-columns:minmax(0,2.4fr) 112px 104px 128px 200px 184px;gap:16px;align-items:center;padding:14px 24px;border-bottom:1px solid var(--frame)">
+            <span role="columnheader" style="font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2)">Cliente</span>
+            <span role="columnheader" style="font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2)">Fecha</span>
+            <span role="columnheader" style="font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2)">Folio</span>
+            <span role="columnheader" style="text-align:right;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2)">Total</span>
+            <span role="columnheader" style="font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2)">Estado</span>
+            <span role="columnheader" style="text-align:right;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2)">Descargas</span>
+          </div>
+          <sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ false }}">
+            <p style="margin:0;padding:28px 24px;font-size:15px;color:var(--ink2)">No hay facturas con esos filtros. Prueba con otro mes o cliente.</p>
+          </sc-if>
+          <sc-for list="{{ items }}" as="it" hint-placeholder-count="4">
+            <div role="row" style="display:grid;grid-template-columns:minmax(0,2.4fr) 112px 104px 128px 200px 184px;gap:16px;align-items:center;padding:12px 24px;border-bottom:1px solid var(--line)">
+              <span role="cell" style="font-size:15px;font-weight:600;line-height:1.35;color:var(--ink)">{{ it.client }}</span>
+              <span role="cell" style="font-size:14px;color:var(--ink2);font-variant-numeric:tabular-nums">{{ it.date }}</span>
+              <span role="cell" style="font-size:14px;color:var(--ink2);font-variant-numeric:tabular-nums">{{ it.folioLabel }}</span>
+              <span role="cell" style="text-align:right;font-family:Sora,Inter,sans-serif;font-weight:600;font-size:16px;font-variant-numeric:tabular-nums;color:var(--ink)">{{ it.total }}</span>
+              <span role="cell">
+                <sc-if value="{{ it.isIssued }}" hint-placeholder-val="{{ true }}">
+                  <span style="display:inline-flex;align-items:center;gap:6px;padding:5px 10px;background:var(--green-tint);color:var(--green);font-size:13px;font-weight:600;line-height:1.2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;display:block"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg>Emitida</span>
+                </sc-if>
+                <sc-if value="{{ it.isDraft }}" hint-placeholder-val="{{ false }}">
+                  <span style="display:inline-flex;align-items:center;gap:6px;padding:5px 10px;background:var(--violet-tint);color:var(--violet);font-size:13px;font-weight:600;line-height:1.2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;display:block"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>Borrador: faltan datos</span>
+                </sc-if>
+              </span>
+              <span role="cell" style="display:flex;justify-content:flex-end;gap:8px">
+                <sc-if value="{{ it.isIssued }}" hint-placeholder-val="{{ true }}">
+                  <button type="button" aria-label="{{ it.pdfLabel }}" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:84px;min-height:44px;padding:0 12px;border:1px solid var(--edge);border-radius:0;background:transparent;color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:14px;font-weight:600;cursor:pointer" style-hover="background:var(--cyan-tint)" style-active="background:var(--cyan)" style-focus="outline:2px solid var(--cyan-deep);outline-offset:2px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;display:block"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" x2="12" y1="15" y2="3"></line></svg>PDF</button>
+                  <button type="button" aria-label="{{ it.xmlLabel }}" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:84px;min-height:44px;padding:0 12px;border:1px solid var(--edge);border-radius:0;background:transparent;color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:14px;font-weight:600;cursor:pointer" style-hover="background:var(--cyan-tint)" style-active="background:var(--cyan)" style-focus="outline:2px solid var(--cyan-deep);outline-offset:2px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;display:block"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" x2="12" y1="15" y2="3"></line></svg>XML</button>
+                </sc-if>
+                <sc-if value="{{ it.isDraft }}" hint-placeholder-val="{{ false }}">
+                  <button type="button" aria-label="{{ it.fillLabel }}" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--edge);border-radius:0;background:transparent;color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:14px;font-weight:600;cursor:pointer" style-hover="background:var(--cyan-tint)" style-active="background:var(--cyan)" style-focus="outline:2px solid var(--cyan-deep);outline-offset:2px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;display:block"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>Completar datos</button>
+                </sc-if>
+              </span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:900},&quot;layout&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;desktop&quot;,&quot;tsType&quot;:&quot;'desktop'|'mobile'&quot;,&quot;options&quot;:[&quot;desktop&quot;,&quot;mobile&quot;]},&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;light&quot;,&quot;tsType&quot;:&quot;'light'|'dark'&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;]},&quot;wm&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;}}">
+class Component extends DCLogic {
+  state = { q: '', month: '', client: '' };
+  renderVals() {
+    const p = this.props, st = this.state, mob = p.layout === 'mobile';
+    const wm = p.wm || { head: 'FacturIA', tail: '', ff: 'Sora, Inter, sans-serif', fw: 700, tw: 700, ls: '-0.04em', tt: 'none', tc: 'var(--cyan-deep)', tb: 'transparent', tp: '0' };
+    const all = [
+      { folio: 'EJ-0004', client: 'Cliente Ejemplo, S.A. de C.V.', date: '07 nov 2026', month: '2026-11', total: '$20,880.00', status: 'emitida' },
+      { folio: '', client: 'Cliente Ejemplo 2, S. de R.L. de C.V.', date: '06 nov 2026', month: '2026-11', total: '$11,600.00', status: 'borrador' },
+      { folio: 'EJ-0003', client: 'Cliente Ejemplo 3, S.A.P.I. de C.V.', date: '29 oct 2026', month: '2026-10', total: '$34,800.00', status: 'emitida' },
+      { folio: 'EJ-0002', client: 'Cliente Ejemplo, S.A. de C.V.', date: '21 oct 2026', month: '2026-10', total: '$8,700.00', status: 'emitida' },
+      { folio: 'EJ-0001', client: 'Cliente Ejemplo 2, S. de R.L. de C.V.', date: '09 oct 2026', month: '2026-10', total: '$29,000.00', status: 'emitida' },
+      { folio: '', client: 'Cliente Ejemplo 3, S.A.P.I. de C.V.', date: '03 oct 2026', month: '2026-10', total: '$14,500.00', status: 'borrador' }
+    ];
+    const q = st.q.trim().toLowerCase();
+    const items = all
+      .filter(x => (!st.month || x.month === st.month) && (!st.client || x.client === st.client) && (!q || (x.client + ' ' + x.folio).toLowerCase().includes(q)))
+      .map(x => ({ ...x, folioLabel: x.folio || 'Sin folio', isIssued: x.status === 'emitida', isDraft: x.status === 'borrador', pdfLabel: 'Descargar PDF de ' + x.client, xmlLabel: 'Descargar XML de ' + x.client, fillLabel: 'Completar datos de ' + x.client }));
+    return {
+      scheme: p.theme === 'dark' ? 'dark' : 'light',
+      isMobile: mob, isDesktop: !mob,
+      rootW: mob ? '390px' : '1280px', rootH: mob ? '844px' : 'auto',
+      wm, items, isEmpty: items.length === 0,
+      count: items.length === 1 ? '1 factura' : items.length + ' facturas',
+      q: st.q, month: st.month, client: st.client,
+      onQ: (e) => this.setState({ q: e.target.value }),
+      onMonth: (e) => this.setState({ month: e.target.value }),
+      onClient: (e) => this.setState({ client: e.target.value })
+    };
+  }
+}
+</script>
+</body>
+</html>
