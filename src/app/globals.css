@@ -107,6 +107,12 @@
   .blueprint > .corner.tr { top: -6px; right: -6px; }
   .blueprint > .corner.bl { bottom: -6px; left: -6px; }
   .blueprint > .corner.br { bottom: -6px; right: -6px; }
+
+  /* Marco solo desde 768 px: en móvil el chat del demo ocupa toda la pantalla y no lleva marco. */
+  @media (max-width: 767.98px) {
+    .blueprint.blueprint-md { border-color: transparent; }
+    .blueprint.blueprint-md > .corner { display: none; }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
