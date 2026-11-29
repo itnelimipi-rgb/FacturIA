@@ -1,43 +1,36 @@
 # FacturIA
 
-Conciliación documental de movimientos bancarios y CFDI. Desarrollo en `sprint-1`;
-la promoción a `main` requiere pruebas en staging y aprobación del usuario.
-Los avances se publican como puntos de guardado en esa rama del repositorio
-público, con la cuenta `d1512pb` y sin coautores de IA. `main` continúa intacto.
+## Sprint 2 · Rediseño de facturación por chat
 
-## Landing y demo (rama `demo-landing`)
+Vista previa para florícolas de Villa Guerrero y Tenancingo, basada en
+`Rediseño FacturIA Sprint 1.html`. Incluye modo claro, oscuro o del sistema.
+Solo la preferencia de apariencia se conserva al recargar.
 
-Esta rama, creada desde `sprint-1`, reemplaza la interfaz anterior por una landing
-y un demo simulado de «factura por chat» para florícolas de Villa Guerrero y
-Tenancingo. El backend (`src/server`, `src/app/api`, migraciones y motores) no
-cambió. El diseño aprobado está en [docs/diseno](docs/diseno/README.md).
-
-| Ruta | Qué es |
+| Ruta | Qué revisar |
 | --- | --- |
-| `/` | Landing: qué hace, cómo funciona y por qué el asistente no inventa datos fiscales |
-| `/demo` | Chat simulado: pide RFC, código postal y régimen fiscal, muestra el resumen y «emite» una factura de ejemplo |
-| `/demo/facturas` | «Mis facturas» con datos de ejemplo, búsqueda y filtros por mes y cliente |
+| `/` | Portada, cómo funciona, ejemplos de venta y preguntas frecuentes |
+| `/iniciar-sesion` | Acceso de ejemplo con el botón «Usar cuenta de ejemplo» |
+| `/crear-cuenta` | Registro y confirmación con un correo simulado |
+| `/recuperar-contrasena` | Solicitud de enlace, cambio de contraseña y enlace vencido |
+| `/demo` | Chat, captura de datos faltantes, revisión y confirmación de ejemplo |
+| `/demo/facturas` | Búsqueda, filtros, detalle, cancelación y reanudación de borradores |
+| `/demo/clientes` | Alta, edición y reutilización de datos fiscales de ejemplo |
+| `/demo/ajustes` | Datos del emisor, folio, apariencia y escenarios de timbrado |
 
-El demo corre **sólo en el navegador** con un guion fijo: no llama a ninguna API
-(tampoco a la de Claude), no usa base de datos, no guarda nada y no emite facturas
-reales. Cada pantalla lo dice: «Demo con datos de ejemplo. No emite facturas
-reales.» El nombre (provisional), el eslogan, la dirección de contacto y los
-colores viven en `src/lib/brand.ts`; mientras `contactEmail` esté vacío no se
-muestra la sección «Hablemos».
+Para revisar el recorrido principal, elige la frase de clavel. Usa el RFC
+`CEC2107013M8`, el código postal `51965` y el régimen `601`. Al confirmar
+aparece el folio de ejemplo `EJ-0005`. Desde Ajustes puedes simular un servicio
+de timbrado temporalmente caído o un sello vencido y recuperar el borrador.
 
-## Modos
+Los formularios y el espacio de demostración usan estado temporal en el
+navegador. El registro, los correos, el timbrado, los archivos y los envíos
+son simulados. La API existente conserva los servicios de cuentas, documentos
+y conciliación descritos abajo.
 
-- `/`, `/demo` y `/demo/facturas`: landing y demo simulado, sin base de datos.
-- API (`/api/*`): cuentas, sesiones, perfil y registros persistentes en PostgreSQL.
-  Requiere configurar la base y la autenticación; comienza vacía por usuario.
-  **Esta rama no tiene pantallas para ella**: se retiró la interfaz de `/workspace`
-  (registro, acceso, recuperación y panel). La API se usa directamente y con los
-  scripts `scripts/verify-*-http.mjs`. `/api/health` no cambió.
-
-El staging sigue publicado con la interfaz anterior hasta que se vuelva a anclar a
-un commit nuevo: su [demo](https://web-staging-b090.up.railway.app/demo) y su
-[espacio personal](https://web-staging-b090.up.railway.app/workspace) no son los de
-esta rama.
+La siguiente etapa es conectar los formularios de acceso y el espacio de
+trabajo con sesiones y persistencia, y definir el contrato del asistente para
+extraer una propuesta de venta y señalar datos faltantes. La confirmación del
+usuario precede a una futura integración con el proveedor de timbrado.
 
 ## Prueba de uso sin ayuda
 

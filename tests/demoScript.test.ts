@@ -16,14 +16,14 @@ const atReview = (from: DemoState = run([{type: 'chooseSale', saleId: 'clavel'}]
 
 test('the fixed script keeps the phrases and replies approved in the design', () => {
   assert.deepEqual(SALES.map(sale => sale.prompt), [
-    'Vendí 200 ramos de clavel a Cliente Ejemplo por 18,000 más IVA, pago por transferencia',
+    'Vendí 200 ramos de clavel a Cliente Ejemplo 4 por 18,000 más IVA, pago por transferencia',
     'Factura a Cliente Ejemplo: 50 cajas de rosa por 9,500 más IVA, pago por transferencia',
   ]);
   assert.equal(SHOW_INVOICES_PROMPT, 'Mostrar mis facturas de este mes');
   assert.equal(UNKNOWN_REPLY, 'Este demo solo entiende las frases de ejemplo. Toca una para verla en acción.');
   assert.equal(SHOW_INVOICES_REPLY, 'Aquí las tienes.');
   assert.equal(NOTHING_SENT_NOTICE, 'En el demo no se genera ni se envía nada.');
-  assert.deepEqual([...REGIMES], ['General de Ley Personas Morales', 'Personas Físicas con Actividades Empresariales y Profesionales', 'Régimen Simplificado de Confianza']);
+  assert.deepEqual([...REGIMES], ['General de Ley Personas Morales', 'Personas Morales con Fines no Lucrativos', 'Régimen Simplificado de Confianza']);
 });
 
 test('amounts are whole cents with an illustrative 16 percent IVA', () => {
@@ -38,13 +38,13 @@ test('amounts are whole cents with an illustrative 16 percent IVA', () => {
 test('choosing a sale asks for the three client data and never invents them', () => {
   const state = run([{type: 'chooseSale', saleId: 'clavel'}]);
   assert.equal(state.chat.step, 'missing');
-  assert.equal(state.chat.subject?.client, 'Cliente Ejemplo, S.A. de C.V.');
+  assert.equal(state.chat.subject?.client, 'Cliente Ejemplo 4');
   assert.equal(state.chat.subject?.concept, '200 ramos de clavel');
   assert.deepEqual(state.chat.data, {rfc: '', postalCode: '', regime: ''});
   assert.deepEqual(invalidFields(state.chat.data), ['rfc', 'postalCode', 'regime']);
   assert.equal(missingCount(state.chat.data), 3);
   assert.equal(run([{type: 'continue'}], state).chat.step, 'missing', 'sin datos no se puede continuar');
-  assert.equal(shortClientName(state.chat.subject!.client), 'Cliente Ejemplo');
+  assert.equal(shortClientName(state.chat.subject!.client), 'Cliente Ejemplo 4');
 });
 
 test('continue unlocks only with a valid RFC, a five-digit postal code and a listed regime', () => {
@@ -93,9 +93,9 @@ test('confirming issues the next free folio, dates it with the fixed demo day an
   const before = initialDemoState();
   const done = run([{type: 'confirm'}], atReview());
   assert.equal(done.chat.step, 'done');
-  assert.deepEqual(done.chat.issued, {folio: 'EJ-0005', client: 'Cliente Ejemplo, S.A. de C.V.', concept: '200 ramos de clavel', paymentMethod: 'Transferencia', totalCents: 2_088_000});
+  assert.deepEqual(done.chat.issued, {folio: 'EJ-0005', client: 'Cliente Ejemplo 4', concept: '200 ramos de clavel', paymentMethod: 'Transferencia', totalCents: 2_088_000});
   assert.equal(done.invoices.length, before.invoices.length + 1);
-  assert.deepEqual({...done.invoices[0], id: ''}, {id: '', folio: 'EJ-0005', client: 'Cliente Ejemplo, S.A. de C.V.', concept: '200 ramos de clavel', date: DEMO_TODAY, subtotalCents: 1_800_000, status: 'emitida'});
+  assert.deepEqual({...done.invoices[0], id: ''}, {id: '', folio: 'EJ-0005', client: 'Cliente Ejemplo 4', concept: '200 ramos de clavel', date: DEMO_TODAY, subtotalCents: 1_800_000, status: 'emitida', clientData: atReview().chat.data, clientId: 'client-4'});
   const another = run([{type: 'reset'}, {type: 'chooseSale', saleId: 'rosa'}, ...fillClient, {type: 'continue'}, {type: 'confirm'}], done);
   assert.equal(another.chat.issued?.folio, 'EJ-0006');
   assert.equal(another.chat.issued?.totalCents, 1_102_000);
@@ -167,4 +167,40 @@ test('the reducer is pure: the same actions give the same state and never change
   const actions: DemoAction[] = [{type: 'chooseSale', saleId: 'clavel'}, ...fillClient, {type: 'continue'}, {type: 'confirm'}, {type: 'reset'}];
   assert.deepEqual(run(actions, start), run(actions, initialDemoState()));
   assert.equal(JSON.stringify(start), snapshot);
+});
+
+test('saved client data is reused and matching a written example keeps its buyer', () => {
+  const selected = run([{type: 'chooseClient', clientId: 'client-2'}]);
+  const written = run([{type: 'submitText', text: SALES[0].prompt}], selected);
+  assert.equal(written.chat.subject?.client, 'Cliente Ejemplo 4');
+  assert.equal(missingCount(written.chat.data), 3);
+  const suggested = run([{type: 'chooseSale', saleId: 'clavel'}], selected);
+  assert.equal(suggested.chat.subject?.clientId, 'client-2');
+  assert.equal(missingCount(suggested.chat.data), 0);
+  assert.match(suggested.chat.subject?.prompt ?? '', /Cliente Ejemplo 2 por/);
+  const issued = run([{type: 'confirm'}], atReview());
+  const reused = run([{type: 'chooseSale', saleId: 'clavel'}], issued);
+  assert.equal(reused.chat.data.rfc, 'XXXX000000XXX');
+  assert.equal(issued.clients.length, 4);
+});
+
+test('a failed preview can save multiple distinct drafts without allocating any folio', () => {
+  const failed = run([{type: 'setCertificate', certificate: 'unavailable'}, {type: 'confirm'}, {type: 'saveDraft'}], atReview());
+  assert.equal(failed.chat.step, 'review');
+  const again = run([{type: 'saveDraft'}], failed);
+  assert.equal(again.invoices.length, failed.invoices.length, 'saving the same draft updates it');
+  const other = run([{type: 'saveDraft'}], atReview(run([{type: 'chooseSale', saleId: 'clavel'}], again)));
+  assert.equal(other.invoices.length, failed.invoices.length + 1);
+  assert.equal(new Set(other.invoices.map(invoice => invoice.id)).size, other.invoices.length);
+  const done = run([{type: 'setCertificate', certificate: 'sample'}, {type: 'confirm'}], other);
+  assert.equal(done.chat.issued?.folio, 'EJ-0005');
+  assert.equal(done.invoices.length, other.invoices.length);
+});
+
+test('canceling keeps the historical folio and prevents reissuing a canceled invoice', () => {
+  const canceled = run([{type: 'cancelInvoice', invoiceId: 'inv-ej-0004', reason: '02'}]);
+  assert.equal(canceled.invoices[0].status, 'cancelada');
+  assert.equal(canceled.invoices[0].folio, 'EJ-0004');
+  assert.equal(canceled.invoices[0].cancellationReason, '02');
+  assert.equal(run([{type: 'completeDraft', invoiceId: 'inv-ej-0004'}], canceled), canceled);
 });

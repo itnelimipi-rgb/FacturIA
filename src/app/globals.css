@@ -1,127 +1,344 @@
 @import "tailwindcss";
-@config "../../tailwind.config.js";
+@import "./landing.css";
+@import "./workspace.css";
 
-/*
- * Los valores de los colores viven en src/lib/brand.ts: layout.tsx publica las variables
- * (--bg, --ink, --cyan…, claro y oscuro) y aquí solo se exponen como utilidades de Tailwind
- * (bg-bg, text-ink, border-edge, bg-cyan…). Se descarta la paleta por defecto de Tailwind a propósito:
- * si una clase de color no existe aquí, no se genera.
- */
-@theme {
-  --color-*: initial;
+:root {
+  --font: var(--font-hanken),system-ui,sans-serif;
 }
-
-@theme inline {
-  --color-bg: var(--bg);
-  --color-paper: var(--paper);
-  --color-ink: var(--ink);
-  --color-ink-muted: var(--ink-muted);
-  --color-line: var(--line);
-  --color-frame: var(--frame);
-  --color-edge: var(--edge);
-  --color-bubble: var(--bubble);
-  --color-on-bubble: var(--on-bubble);
-  --color-cyan: var(--cyan);
-  --color-cyan-hover: var(--cyan-hover);
-  --color-cyan-pressed: var(--cyan-pressed);
-  --color-on-cyan: var(--on-cyan);
-  --color-cyan-deep: var(--cyan-deep);
-  --color-cyan-tint: var(--cyan-tint);
-  --color-violet: var(--violet);
-  --color-violet-tint: var(--violet-tint);
-  --color-green: var(--green);
-  --color-green-tint: var(--green-tint);
-
-  /* next/font define --font-inter y --font-sora en <html> (src/app/fonts.ts). */
-  --font-sans: var(--font-inter), system-ui, sans-serif;
-  --font-display: var(--font-sora), var(--font-inter), system-ui, sans-serif;
+html {
+  scroll-behavior: smooth;
 }
-
-@layer base {
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 1rem/1.5 var(--font);
+  font-variant-numeric: tabular-nums;
+}
+a {
+  color: inherit;
+}
+button:not(:disabled),summary,select {
+  cursor: pointer;
+}
+button,input,select,textarea {
+  font: inherit;
+}
+button:disabled {
+  cursor: default;
+}
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+::selection {
+  background: var(--ink);
+  color: var(--bg);
+}
+svg.lucide {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  stroke-width: 1.5;
+}
+h1,h2,h3,p {
+  margin: 0;
+}
+h1,h2,h3 {
+  font-weight: 600;
+}
+h1 {
+  font-size: clamp(2rem,3vw,2.25rem);
+  line-height: 1.08;
+  letter-spacing: -.025em;
+}
+h2 {
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+h3 {
+  font-size: 1rem;
+}
+small,.small {
+  font-size: .875rem;
+}
+.muted {
+  color: var(--muted);
+}
+.stack {
+  display: grid;
+  gap: 16px;
+}
+.between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.wordmark {
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  text-decoration: none;
+}
+.button {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 20px;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+}
+.button:hover:not(:disabled) {
+  background: var(--surface);
+  border-color: var(--ink);
+}
+.button.primary {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+}
+.button.primary:hover:not(:disabled) {
+  background: color-mix(in srgb,var(--ink) 86%,var(--bg));
+}
+.button:disabled {
+  background: var(--line);
+  border-color: var(--line);
+  color: var(--muted);
+}
+.button.icon-button {
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  flex: none;
+}
+.button.text-button {
+  padding: 0 6px;
+  border-color: transparent;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.button.danger-button {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+.theme-toggle .sun-icon {
+  display: none;
+}
+:root[data-theme="dark"] .theme-toggle .sun-icon {
+  display: block;
+}
+:root[data-theme="dark"] .theme-toggle .moon-icon {
+  display: none;
+}
+@media (prefers-color-scheme:dark) {
+  :root:not([data-theme]) .theme-toggle .sun-icon {
+    display: block;
+  }
+  :root:not([data-theme]) .theme-toggle .moon-icon {
+    display: none;
+  }
+}
+.field {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  font-weight: 500;
+}
+.control {
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  padding: 0 14px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.control::placeholder {
+  color: var(--muted);
+}
+.control[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+select.control {
+  padding-right: 36px;
+  appearance: none;
+}
+.select-wrap {
+  position: relative;
+  min-width: 0;
+}
+.select-wrap>svg {
+  position: absolute;
+  right: 12px;
+  top: 16px;
+  pointer-events: none;
+}
+.field small {
+  font-weight: 400;
+  color: var(--muted);
+}
+.checkbox {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+}
+.checkbox input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  accent-color: var(--ink);
+}
+.error {
+  color: var(--danger)!important;
+}
+.status {
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  align-items: center;
+  gap: 5px;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: .875rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.status svg.lucide {
+  width: 16px;
+  height: 16px;
+}
+.status.success {
+  background: var(--success-bg);
+  color: var(--success);
+}
+.status.warning {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+.status.danger {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+.segments {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+}
+.segments label {
+  min-width: 0;
+  flex: 1;
+  cursor: pointer;
+}
+.segments span {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 13px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: .875rem;
+}
+.segments input:checked+span {
+  background: var(--bg);
+  color: var(--ink);
+  border-color: var(--ink);
+  font-weight: 600;
+}
+.segments input:focus-visible+span {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.modal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(100% - 32px,520px);
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 1px solid var(--edge);
+  border-radius: 20px;
+  background: var(--bg);
+  color: var(--ink);
+  overflow: auto;
+}
+.modal::backdrop {
+  background: rgb(0 0 0 / 64%);
+}
+.modal-body {
+  display: grid;
+  gap: 20px;
+  padding: 24px;
+}
+.modal.drawer {
+  inset: 0 auto 0 0;
+  margin: 0;
+  width: min(304px,calc(100% - 32px));
+  height: 100dvh;
+  max-height: none;
+  border: 0;
+  border-right: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--surface);
+}
+.drawer .modal-body {
+  height: 100%;
+  grid-template-rows: auto auto 1fr;
+  gap: 20px;
+  padding: 12px 12px 24px;
+}
+.drawer .modal-body>header {
+  padding-left: 12px;
+}
+.empty {
+  padding: 28px 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.note {
+  font-size: .875rem;
+  color: var(--muted);
+}
+@media (max-width:650px) {
+  .button.primary {
+    min-height: 52px;
+  }
+  .modal-body {
+    padding: 18px;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
   html {
-    color-scheme: light dark;
+    scroll-behavior: auto;
   }
-
-  body {
-    background: var(--bg);
-    color: var(--ink);
-    font-family: var(--font-sans);
-    font-size: 16px;
-    line-height: 1.55;
-    text-wrap: pretty;
-    -webkit-font-smoothing: antialiased;
-  }
-
-  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-    outline: 2px solid var(--cyan-deep);
-    outline-offset: 2px;
-  }
-
-  ::selection {
-    background: color-mix(in srgb, var(--cyan) 35%, transparent);
-  }
-}
-
-/*
- * Marco «blueprint» del sistema Industry (docs/diseno/TOKENS.md): borde de 1 px y cuatro marcas «+»
- * de 11 px en las esquinas, 6 px fuera del borde. Uso:
- *   <div class="blueprint"><i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>…</div>
- */
-@layer components {
-  .blueprint {
-    position: relative;
-    border: 1px solid var(--frame);
-    border-radius: 0;
-  }
-
-  .blueprint > .corner {
-    position: absolute;
-    width: 11px;
-    height: 11px;
-    color: color-mix(in srgb, var(--ink) 55%, transparent);
-    pointer-events: none;
-  }
-
-  .blueprint > .corner::before,
-  .blueprint > .corner::after {
-    content: "";
-    position: absolute;
-    background: currentColor;
-  }
-
-  .blueprint > .corner::before {
-    left: 5px;
-    top: 0;
-    width: 1px;
-    height: 100%;
-  }
-
-  .blueprint > .corner::after {
-    top: 5px;
-    left: 0;
-    width: 100%;
-    height: 1px;
-  }
-
-  .blueprint > .corner.tl { top: -6px; left: -6px; }
-  .blueprint > .corner.tr { top: -6px; right: -6px; }
-  .blueprint > .corner.bl { bottom: -6px; left: -6px; }
-  .blueprint > .corner.br { bottom: -6px; right: -6px; }
-
-  /* Marco solo desde 768 px: en móvil el chat del demo ocupa toda la pantalla y no lleva marco. */
-  @media (max-width: 767.98px) {
-    .blueprint.blueprint-md { border-color: transparent; }
-    .blueprint.blueprint-md > .corner { display: none; }
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  *,*::before,*::after {
+    animation-duration: .01ms!important;
+    transition-duration: .01ms!important;
   }
 }
