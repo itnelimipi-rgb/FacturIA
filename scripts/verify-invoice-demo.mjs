@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict';
+import {randomBytes, randomUUID} from 'node:crypto';
+import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
+
+const base = new URL(process.env.BETTER_AUTH_URL ?? 'http://127.0.0.1:3000');
+if (base.protocol !== 'http:' || !['127.0.0.1', 'localhost'].includes(base.hostname)) throw new Error('Usa una app local con base de pruebas.');
+const file = '.facturia-local/cuenta-revision-demo.txt';
+const publicRoute = '/api/facturacion-demo';
+
+function account(name) {
+  return {name, email: 'facturia-' + randomBytes(5).toString('hex') + '@example.test', password: randomBytes(24).toString('base64url')};
+}
+
+async function request(path, {body, cookie, status = 200, foreignOrigin} = {}) {
+  const headers = {Origin: foreignOrigin ?? base.origin};
+  if (body) headers['Content-Type'] = 'application/json';
+  if (cookie) headers.Cookie = cookie;
+  const response = await fetch(new URL(path, base), {method: body ? 'POST' : 'GET', headers, body: body ? JSON.stringify(body) : undefined});
+  const json = await response.json();
+  assert.equal(response.status, status, path + (json.error ? ' · ' + json.error : ''));
+  return {json, cookie: response.headers.getSetCookie().map(value => value.split(';', 1)[0]).join('; ')};
+}
+
+async function createSession(login, existing = false) {
+  const {cookie} = await request(existing ? '/api/auth/sign-in/email' : '/api/auth/sign-up/email', {body: login});
+  assert.ok(cookie, 'El registro o acceso debe establecer una sesión');
+  return cookie;
+}
+
+async function demo(cookie, body, status = 200) {
+  return (await request(publicRoute, {body, cookie, status})).json;
+}
+
+const issuer = {name: 'FLORÍCOLA EJEMPLO', rfc: 'FEJ190315AB1', postalCode: '51700', regime: '622'};
+const mainText = 'A Cliente Ejemplo 4 le entregué 200 ramos de clavel; subtotal: 18000 MXN; IVA 16%; forma 03; PUE; clave producto 10161600; clave unidad H87.';
+const existing = existsSync(file);
+let credentials = account('Cuenta de revisión FacturIA');
+let seed = randomUUID();
+if (existing) {
+  const saved = readFileSync(file, 'utf8');
+  credentials = {...credentials, email: /^Correo: (.+)$/m.exec(saved)?.[1] ?? '', password: /^Contraseña: (.+)$/m.exec(saved)?.[1] ?? ''};
+  seed = /^Borrador de ejemplo: (.+)$/m.exec(saved)?.[1] ?? seed;
+}
+const visitor = await demo();
+assert.equal(visitor.available, true);
+assert.equal(visitor.workspace, null);
+await demo(undefined, {kind: 'analyze', id: seed, text: mainText}, 401);
+const owner = await createSession(credentials, existing);
+if (!existing) {
+  mkdirSync('.facturia-local', {recursive: true});
+  writeFileSync(file, [
+    'FacturIA · Cuenta local para revisión del demo', '',
+    'Abrir: ' + base.origin + '/iniciar-sesion',
+    'Correo: ' + credentials.email, 'Contraseña: ' + credentials.password,
+    'Borrador de ejemplo: ' + seed, '',
+    'Usa solo datos ficticios. La cuenta vive en el PostgreSQL local.',
+  ].join('\n'), {mode: 0o600, flag: 'wx'});
+}
+try {
+  await demo(owner, {kind: 'examples'});
+  const {draft} = await demo(owner, {kind: 'analyze', id: seed, text: mainText, effort: 'medium'});
+  assert.equal(draft.payload.mode, 'claude', 'La venta libre debe usar Claude');
+  assert.equal(draft.payload.fields.quantity, '200');
+  assert.equal(draft.payload.fields.rfc, 'CEC2107013M8', 'El cliente se recupera de la ficha privada');
+  const saved = (await demo(owner, {kind: 'confirm', id: seed, version: draft.version, issuer})).draft;
+  assert.equal(saved.output.demo, true);
+  assert.equal(saved.output.validezFiscal, false);
+  assert.equal(saved.output.importes.total, '20880.00');
+  assert.equal(saved.output.conceptos[0].valorUnitario, '90.00');
+  const replay = (await demo(owner, {kind: 'confirm', id: seed, version: draft.version, issuer})).draft;
+  assert.equal(replay.folio, saved.folio, 'El reintento conserva el folio');
+  assert.ok((await demo(owner)).workspace.drafts.some(item => item.id === seed && item.output.importes.total === '20880.00'));
+  console.log('Cuenta de revisión lista. Venta libre con Claude, cliente guardado, estructura y reintento correctos. Folio ' + saved.folio);
+} finally {
+  await request('/api/auth/sign-out', {body: {}, cookie: owner});
+}
+const secondary = await createSession(account('Prueba de aislamiento FacturIA'));
+try {
+  await demo(secondary, {kind: 'confirm', id: seed, version: 1, issuer}, 404);
+  assert.equal((await demo(secondary)).workspace.drafts.length, 0);
+  await request(publicRoute, {cookie: secondary, body: {kind: 'examples'}, status: 403, foreignOrigin: 'https://example.test'});
+  const id = randomUUID();
+  const {draft} = await demo(secondary, {kind: 'analyze', id, text: 'Vendí 24 cajas de rosa a Cliente Ficticio por 900 pesos mexicanos.', effort: 'high'});
+  assert.equal(draft.payload.mode, 'claude', 'El modo alto debe usar Claude');
+  for (const field of ['rfc', 'postalCode', 'regime', 'tax', 'subtotal', 'paymentMethod', 'paymentForm']) {
+    assert.equal(draft.payload.fields[field], '', field + ' no estaba declarado');
+  }
+  await demo(secondary, {kind: 'confirm', id, version: draft.version, issuer}, 422);
+  const updated = (await demo(secondary, {kind: 'update', id, version: draft.version, fields: {...draft.payload.fields, tax: '0'}})).draft;
+  assert.equal(updated.payload.evidence.tax, 'Captura confirmada en el formulario');
+  await demo(secondary, {kind: 'update', id, version: draft.version, fields: draft.payload.fields}, 409);
+  console.log('Validación de datos ausentes, análisis alto, aislamiento, origen y concurrencia correctos.');
+} finally {
+  await request('/api/auth/sign-out', {body: {}, cookie: secondary});
+}

@@ -8,7 +8,7 @@ export default function TermsPage() {
     <main className="landing-wrap legal-page stack">
       <Link href="/" className="wordmark">FacturIA</Link>
       <h1>Términos de la vista previa</h1>
-      <p>Esta versión es un recorrido de demostración con datos ficticios. Las operaciones de cuenta, emisión, descarga y envío son simuladas.</p>
+      <p>Esta versión es un recorrido de demostración con datos ficticios. El espacio con cuenta guarda estructuras de prueba con folios internos. La descarga JSON carece de validez fiscal. El demo no envía ni timbra facturas.</p>
     </main>
   );
 }

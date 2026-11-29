@@ -1,8 +1,8 @@
 import type {Metadata} from 'next';
-import {ClientsScreen} from '../../../components/demo/ClientsScreen';
+import {DemoClients} from '../../../components/demo/DemoViews';
 
 export const metadata: Metadata = {title: 'Clientes'};
 
 export default function ClientsPage() {
-  return <ClientsScreen />;
+  return <DemoClients />;
 }

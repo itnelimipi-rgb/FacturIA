@@ -1,36 +1,23 @@
 # FacturIA
 
-## Sprint 2 · Rediseño de facturación por chat
+## Sprint 2 · Demo conectado de facturación por chat
 
-Vista previa para florícolas de Villa Guerrero y Tenancingo, basada en
-`Rediseño FacturIA Sprint 1.html`. Incluye modo claro, oscuro o del sistema.
-Solo la preferencia de apariencia se conserva al recargar.
+FacturIA prepara una estructura de factura de prueba a partir de una venta en
+español. La aplicación conserva borradores, fichas y folios internos en
+PostgreSQL para cuentas de prueba. El chat usa Claude Haiku 5.5 o Sonnet 5.5
+cuando la plataforma está configurada.
 
 | Ruta | Qué revisar |
 | --- | --- |
-| `/` | Portada, cómo funciona, ejemplos de venta y preguntas frecuentes |
-| `/iniciar-sesion` | Acceso de ejemplo con el botón «Usar cuenta de ejemplo» |
-| `/crear-cuenta` | Registro y confirmación con un correo simulado |
-| `/recuperar-contrasena` | Solicitud de enlace, cambio de contraseña y enlace vencido |
-| `/demo` | Chat, captura de datos faltantes, revisión y confirmación de ejemplo |
-| `/demo/facturas` | Búsqueda, filtros, detalle, cancelación y reanudación de borradores |
-| `/demo/clientes` | Alta, edición y reutilización de datos fiscales de ejemplo |
-| `/demo/ajustes` | Datos del emisor, folio, apariencia y escenarios de timbrado |
+| `/` | Portada, ejemplos y preguntas frecuentes |
+| `/iniciar-sesion` y `/crear-cuenta` | Acceso y registro en el espacio de pruebas |
+| `/demo` | Análisis, datos pendientes, revisión y guardado de una estructura demo |
+| `/demo/facturas` | Borradores, detalle, filtros y descarga JSON |
+| `/demo/clientes` y `/demo/ajustes` | Fichas de clientes, emisor, folios y apariencia |
 
-Para revisar el recorrido principal, elige la frase de clavel. Usa el RFC
-`CEC2107013M8`, el código postal `51965` y el régimen `601`. Al confirmar
-aparece el folio de ejemplo `EJ-0005`. Desde Ajustes puedes simular un servicio
-de timbrado temporalmente caído o un sello vencido y recuperar el borrador.
-
-Los formularios y el espacio de demostración usan estado temporal en el
-navegador. El registro, los correos, el timbrado, los archivos y los envíos
-son simulados. La API existente conserva los servicios de cuentas, documentos
-y conciliación descritos abajo.
-
-La siguiente etapa es conectar los formularios de acceso y el espacio de
-trabajo con sesiones y persistencia, y definir el contrato del asistente para
-extraer una propuesta de venta y señalar datos faltantes. La confirmación del
-usuario precede a una futura integración con el proveedor de timbrado.
+El JSON incluye una advertencia de que carece de validez fiscal. Para configurar
+la clave, probar el flujo y ver los requisitos de una versión con timbrado,
+consulta la [guía del demo conectado](docs/DEMO_FACTURACION.md).
 
 ## Prueba de uso sin ayuda
 

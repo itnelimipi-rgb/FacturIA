@@ -886,3 +886,43 @@ body:has(dialog[open]) {
     flex: 0 1 auto;
   }
 }
+
+.connected-chat .connected-notice {
+  grid-column: 1 / -1;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+}
+.demo-entry {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.live-compose {
+  margin-top: auto;
+}
+.live-compose textarea {
+  padding-block: 12px;
+  resize: vertical;
+}
+.live-compose details > label {
+  max-width: 220px;
+  margin-top: 10px;
+}
+.demo-json {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+}
+.demo-json pre {
+  margin-top: 12px;
+  overflow: auto;
+  max-height: 360px;
+  font-size: .875rem;
+}
+.live-list-link {
+  display: grid;
+  align-content: center;
+  min-height: 68px;
+}

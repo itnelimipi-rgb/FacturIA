@@ -122,12 +122,17 @@ const sourcesIn = (path: string): string[] => {
 };
 const withoutComments = (source: string) => source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
 
-test('the previews have no network paths and only appearance touches browser storage', () => {
+test('the previews keep credentials on the server and only appearance touches browser storage', () => {
   const network = /\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|['"`]\/api\/|@anthropic-ai|\/server\//;
   const storage = /\b(localStorage|sessionStorage|indexedDB)\b/;
   for (const path of scanned.flatMap(sourcesIn)) {
     const source = withoutComments(readFileSync(path, 'utf8'));
-    assert.doesNotMatch(source, network, path);
+    const integrated = ['ConnectedProvider.tsx', 'ConnectedRecords.tsx', 'AuthScreen.tsx'].some(file => path.endsWith(file));
+    if (integrated) {
+      assert.doesNotMatch(source, /ANTHROPIC_API_KEY|@anthropic-ai|\/server\/|https?:\/\//, path);
+      const routes = [...source.matchAll(/['"](?:\/api\/)([^'"]+)['"]/g)].map(match => match[1]);
+      assert.ok(routes.every(route => ['facturacion-demo', 'auth/', 'auth/sign-out'].includes(route)), path);
+    } else assert.doesNotMatch(source, network, path);
     if (!path.endsWith('Theme.tsx')) assert.doesNotMatch(source, storage, path);
   }
 });

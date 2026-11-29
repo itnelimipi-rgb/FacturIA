@@ -1,5 +1,5 @@
-import {ChatScreen} from '../../components/demo/ChatScreen';
+import {DemoChat} from '../../components/demo/DemoViews';
 
 export default function DemoPage() {
-  return <ChatScreen />;
+  return <DemoChat />;
 }

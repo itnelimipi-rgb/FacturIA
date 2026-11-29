@@ -8,6 +8,7 @@ import {brand} from '../../lib/brand';
 import {Modal} from '../ui/Modal';
 import {ThemeOptions, ThemeToggle} from '../ui/Theme';
 import {useDemo} from './DemoProvider';
+import {useConnectedDemo} from './ConnectedProvider';
 
 const routes = [
   {href: '/demo', label: 'Facturar', icon: MessageSquare},
@@ -20,7 +21,9 @@ export function DemoShell({children}: {children: ReactNode}) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname() ?? '/demo';
   const {state, dispatch} = useDemo();
-  const drafts = state.invoices.filter(invoice => invoice.status === 'borrador').length;
+  const {workspace} = useConnectedDemo();
+  const drafts = workspace ? workspace.drafts.filter(draft => draft.status === 'draft').length
+    : state.invoices.filter(invoice => invoice.status === 'borrador').length;
   const title = pathname === '/demo' && state.chat.step === 'review' ? 'Revisar factura'
     : pathname === '/demo' && state.chat.step === 'missing' ? 'Nueva factura'
       : routes.find(route => route.href === pathname)?.label ?? 'FacturIA';
@@ -40,7 +43,7 @@ export function DemoShell({children}: {children: ReactNode}) {
   const profile = (
     <div className="workspace-profile">
       <span className="avatar" aria-hidden="true">FE</span>
-      <div><strong>{state.issuer.name.split(',')[0]}</strong><small>{state.issuer.rfc}</small></div>
+      <div><strong>{workspace ? workspace.issuer?.name ?? workspace.name : state.issuer.name.split(',')[0]}</strong><small>{workspace ? workspace.issuer?.rfc ?? 'Cuenta demo' : state.issuer.rfc}</small></div>
     </div>
   );
 
