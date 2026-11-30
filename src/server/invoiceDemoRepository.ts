@@ -69,20 +69,21 @@ export class InvoiceDemoRepository {
     return concurrent;
   }
 
-  async updateDraft(userId: string, id: string, version: number, changes: InvoiceFields) {
+  async updateDraft(userId: string, id: string, version: number, changes: InvoiceFields,
+    progress?: Pick<DraftPayload, 'turns' | 'transfer' | 'evidence'>) {
     const old = await this.find(userId, id);
     if (!old) throw new HttpError(404, 'No encontramos ese borrador.');
     const fields = normalizeFields(changes);
     const evidence = {...old.payload.evidence};
     for (const field of Object.keys(fields) as (keyof InvoiceFields)[]) {
       if (fields[field] !== old.payload.fields[field]) {
-        if (fields[field]) evidence[field] = 'Captura confirmada en el formulario';
+        if (fields[field]) evidence[field] = progress?.evidence[field] ?? 'Captura confirmada en el formulario';
         else delete evidence[field];
       }
     }
     const result = await this.db.query<DemoSaleRow>(
       "UPDATE app_invoice_demo_sales SET payload=$4, version=version+1, updated_at=now() WHERE user_id=$1 AND id=$2 AND version=$3 AND status='draft' RETURNING *",
-      [userId, id, version, {...old.payload, fields, evidence}],
+      [userId, id, version, {...old.payload, ...progress, fields, evidence}],
     );
     if (!result.rows[0]) throw new HttpError(409, 'El borrador cambió. Vuelve a abrirlo desde Mis facturas.');
     return readSale(result.rows[0]);

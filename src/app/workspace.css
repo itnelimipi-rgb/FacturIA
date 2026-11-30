@@ -927,7 +927,7 @@ body:has(dialog[open]) {
   min-height: 68px;
 }
 
-.assistant-box, .assistant-proposal, .transfer-reader {
+.assistant-box, .transfer-reader {
   padding: 16px;
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -947,6 +947,17 @@ body:has(dialog[open]) {
   background: var(--bg);
   border: 1px solid var(--line);
   border-radius: 14px;
+}
+.assistant-checklist ul {
+  list-style: disc;
+  padding-inline-start: 1.2em;
+}
+.assistant-checklist li + li {
+  margin-top: 4px;
+}
+.assistant-message p + .assistant-checklist,
+.assistant-checklist + .assistant-checklist {
+  margin-top: 8px;
 }
 .assistant-box textarea, .transfer-reader textarea {
   background: var(--bg);

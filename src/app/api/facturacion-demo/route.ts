@@ -1,6 +1,6 @@
 import {z} from 'zod';
-import {clientSchema, emptyFields, invoiceFieldsSchema, issuerSchema} from '../../../lib/invoiceDemo';
-import {classifyHelp, labels, looksLikeTransferReceipt, proposals, readTransfer, type Advice, type Transfer} from '../../../lib/invoiceDemoHelp';
+import {clientSchema, draftTurns, emptyFields, invoiceFieldsSchema, issuerSchema, transferSchema, type InvoiceFields, type Transfer} from '../../../lib/invoiceDemo';
+import {classifyHelp, looksLikeTransferReceipt, proposals, readTransfer, type Advice} from '../../../lib/invoiceDemoHelp';
 import {aiConfigured, enforceDailyAiBudget} from '../../../server/ai';
 import {getAuth, requireUser} from '../../../server/auth';
 import {databaseConfigured, getPool} from '../../../server/db';
@@ -19,7 +19,8 @@ const effort = z.enum(['medium', 'high']).default('medium');
 const action = z.discriminatedUnion('kind', [
   z.object({kind: z.literal('analyze'), id: draftId, text: message, effort}),
   z.object({kind: z.literal('manual'), id: draftId}),
-  z.object({kind: z.literal('assist'), id: draftId, text: message, effort, fields: invoiceFieldsSchema}),
+  z.object({kind: z.literal('assist'), id: draftId, version, text: message, effort, fields: invoiceFieldsSchema}),
+  z.object({kind: z.literal('transfer'), id: draftId, version: version.optional(), transfer: transferSchema, fields: invoiceFieldsSchema.optional()}),
   z.object({kind: z.literal('deleteDraft'), id: draftId, version}),
   z.object({kind: z.literal('update'), id: draftId, version, fields: invoiceFieldsSchema}),
   z.object({kind: z.literal('confirm'), id: draftId, version, issuer: issuerSchema}),
@@ -29,18 +30,26 @@ const action = z.discriminatedUnion('kind', [
   z.object({kind: z.literal('examples')}),
 ]);
 
-async function analyzeMessage(text: string, level: 'medium' | 'high', userId: string): Promise<Analysis> {
-  const fallback = {...evidenceDraft(text), topic: classifyHelp(text)};
-  if (!aiConfigured()) return fallback;
+async function analyzeMessage(text: string, level: 'medium' | 'high', userId: string, base: InvoiceFields): Promise<Analysis> {
+  const fallback = {...evidenceDraft(text, undefined, base), topic: classifyHelp(text)};
+  const shortReply = /^(?:RFC\s*[:=]?\s*)?[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/iu.test(text)
+    || (text.length <= 65 && !!(fallback.fields.unitPrice || fallback.fields.subtotal || fallback.evidence.description === text)
+      && !/\b(?:vend[ií]|vendimos|entregu[eé]|a nombre de|cliente\s*:|para\s+)\b|[;\n]/iu.test(text));
+  const straightforward = /^(?:[¿¡]\s*)?(?:qu[eé] (?:necesito|necesitas|falta)|(?:revisa|verifica) (?:el total|la factura)|no (?:conozco al (?:comprador|cliente)|tengo (?:sus datos|datos fiscales)))/iu.test(text)
+    && !/\b(?:vend[ií]|entregu[eé]|a nombre de|para (?!facturar\b|hacer la factura\b)|cliente\s*:)|[;\n]/iu.test(text);
+  if (!aiConfigured() || (level === 'medium' && (straightforward || shortReply))) return fallback;
   try {
     await enforceAccountLimit(userId, 'invoice-demo-ai', 25, 3600);
     await enforceDailyAiBudget();
-    return await extractInvoiceDemo(text, level);
+    return await extractInvoiceDemo(text, level, undefined, base);
   } catch (error) {
     if (!(error instanceof HttpError) || error.status < 429) throw error;
     return fallback;
   }
 }
+
+const receiptMessage = 'Comprobante de transferencia';
+const historyLimit = 20;
 
 export async function GET(request: Request) {
   try {
@@ -63,31 +72,44 @@ export async function POST(request: Request) {
     let draft;
     let advice: Advice | undefined;
     let transfer: Transfer | undefined;
-    let notice: string | undefined;
     switch (input.kind) {
       case 'analyze':
-      case 'assist': {
+      case 'assist':
+      case 'transfer': {
         const existing = await repo.find(user.id, input.id);
-        if (input.kind === 'assist' && existing?.status !== 'draft') throw new HttpError(404, 'Vuelve a abrir un borrador para continuar.');
-        if (input.kind === 'analyze' && existing && existing.text !== input.text) throw new HttpError(409, 'Ese intento corresponde a otra venta.');
-        if (looksLikeTransferReceipt(input.text)) {
-          transfer = readTransfer(input.text);
-          advice = {reply: labels.payment, changes: {}, conflicts: [], evidence: {}};
+        const version = 'version' in input ? input.version : undefined;
+        if (version !== undefined) {
+          if (existing?.status !== 'draft') throw new HttpError(404, 'Vuelve a abrir un borrador para continuar.');
+          if (existing.version !== version) throw new HttpError(409, 'El borrador cambió. Vuelve a abrirlo desde Mis facturas.');
+        }
+        const raw = 'text' in input ? input.text : '';
+        const payment = input.kind === 'transfer' ? input.transfer : looksLikeTransferReceipt(raw) ? readTransfer(raw) : undefined;
+        const text = payment ? receiptMessage : raw;
+        if (existing && version === undefined) {
+          if (existing.text !== text) throw new HttpError(409, 'Ese intento corresponde a otra venta.');
+          draft = existing;
           break;
         }
-        const analysis = input.kind === 'analyze' && existing
-          ? {...existing.payload, topic: classifyHelp(input.text)}
-          : await analyzeMessage(input.text, input.effort, user.id);
-        const base = input.kind === 'assist' ? input.fields : emptyFields;
-        const payload = await repo.reuseClient(user.id, analysis, input.text);
+        const base = ('fields' in input ? input.fields : undefined) ?? existing?.payload.fields ?? emptyFields;
+        const analysis = payment
+          ? {fields: emptyFields, evidence: {}, mode: 'local', topic: 'payment'} as const
+          : await analyzeMessage(text, 'effort' in input ? input.effort : 'medium', user.id, base);
+        const payload = payment ? analysis : await repo.reuseClient(user.id, analysis, text);
         const issuer = await repo.issuer(user.id);
-        advice = proposals(base, payload, issuer, analysis.topic);
-        if (input.kind === 'analyze' && (existing || Object.values(payload.fields).some(Boolean))) {
-          const {fields, evidence, mode} = payload;
-          draft = existing ?? await repo.createDraft(user.id, input.id, input.text, {fields, evidence, mode});
-          advice.changes = {};
+        transfer = payment?.recognized ? payment : existing?.payload.transfer;
+        advice = proposals(base, payload, issuer, analysis.topic, payment ?? transfer);
+        const progress = {
+          turns: [...draftTurns(existing).slice(-(historyLimit - 2)), {role: 'user' as const, text},
+            {role: 'assistant' as const, text: advice.reply, lists: advice.lists}],
+          transfer,
+          evidence: advice.evidence,
+        };
+        const fields = {...base, ...advice.changes};
+        if (version === undefined) {
+          draft = await repo.createDraft(user.id, input.id, text, {...progress, fields, mode: analysis.mode});
+        } else {
+          draft = await repo.updateDraft(user.id, input.id, version, fields, progress);
         }
-        if (analysis.mode !== 'claude' && aiConfigured()) notice = 'La lectura de Claude no estuvo disponible. Revisa las sugerencias disponibles y sigue por el chat.';
         break;
       }
       case 'deleteDraft':
@@ -115,7 +137,7 @@ export async function POST(request: Request) {
         await repo.loadExamples(user.id);
         break;
     }
-    return Response.json({demo: true, workspace: await repo.workspace(user.id, user.name, aiConfigured()), draft, notice, advice, transfer}, {headers});
+    return Response.json({demo: true, workspace: await repo.workspace(user.id, user.name, aiConfigured()), draft, advice, transfer}, {headers});
   } catch (error) {
     return errorResponse(error);
   }

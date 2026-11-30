@@ -2,9 +2,9 @@
 
 import {ArrowLeft, ArrowUp, Check, ChevronDown, CircleCheck, Download, Eye, FileText, LoaderCircle, Pencil, Plus} from 'lucide-react';
 import Link from 'next/link';
-import {useRef, useState, type FormEvent} from 'react';
-import {fieldLabels, fields, fiscalNote, formatCents, fromClient, reviewInvoice, SAMPLE_SALE, type Field, type InvoiceFields, type SaleDraft, type Workspace} from '../../lib/invoiceDemo';
-import {labels, looksLikeTransferReceipt, readTransfer, type Advice, type ChatTurn, type Transfer} from '../../lib/invoiceDemoHelp';
+import {useEffect, useRef, useState, type FormEvent} from 'react';
+import {draftTurns, fieldLabels, fields, fiscalNote, formatCents, fromClient, reviewInvoice, SAMPLE_SALE, type ChatTurn, type Field, type InvoiceFields, type SaleDraft, type Transfer, type Workspace} from '../../lib/invoiceDemo';
+import {looksLikeTransferReceipt, readTransfer} from '../../lib/invoiceDemoHelp';
 import {Modal} from '../ui/Modal';
 import {useConnectedDemo, type DemoResult} from './ConnectedProvider';
 import {DraftDelete} from './DraftDelete';
@@ -66,6 +66,10 @@ type AssistantProps = {
 function Assistant({turns, pending, aiEnabled, initial = '', send}: AssistantProps) {
   const [text, setText] = useState(initial);
   const [level, setLevel] = useState<'medium' | 'high'>('medium');
+  const log = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [turns]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -74,12 +78,18 @@ function Assistant({turns, pending, aiEnabled, initial = '', send}: AssistantPro
     if (await send({text: message, effort: level})) setText('');
   }
 
-  return <section className="assistant-box stack" aria-label="Asistente de facturación">
-    <h2>Chat de facturación</h2>
-    {turns.length > 0 && <div className="assistant-turns" role="log" aria-label="Conversación">
-      {turns.map((turn, index) => <p className={turn.role === 'user' ? 'user-message' : 'assistant-message'} key={index}>
-        <span className="sr-only">{turn.role === 'user' ? 'Tú. ' : 'Asistente. '}</span>{turn.text}
-      </p>)}
+  return <section className="assistant-box stack" aria-label="Asistente de facturación de FacturIA">
+    <h2>Chat con FacturIA</h2>
+    {turns.length > 0 && <div ref={log} className="assistant-turns" role="log" aria-label="Conversación">
+      {turns.map((turn, index) => turn.role === 'user'
+        ? <p className="user-message" key={index}><span className="sr-only">Tú. </span>{turn.text}</p>
+        : <div className="assistant-message" key={index}>
+          <span className="sr-only">FacturIA. </span>
+          {turn.text && <p>{turn.text}</p>}
+          {turn.lists?.map(list => <div key={list.title} className="assistant-checklist">
+            <strong>{list.title}</strong><ul>{list.items.map(item => <li key={item}>{item}</li>)}</ul>
+          </div>)}
+        </div>)}
     </div>}
     <form className="stack live-compose" onSubmit={submit}>
       <label className="field">Escribe tu venta o pregunta
@@ -89,7 +99,7 @@ function Assistant({turns, pending, aiEnabled, initial = '', send}: AssistantPro
       <div className="actions">
         <button className="button primary" type="submit" disabled={pending || text.trim().length < 3}>
           {pending ? <LoaderCircle className="spinner" aria-hidden="true" /> : <ArrowUp aria-hidden="true" />}
-          {pending ? 'Analizando…' : 'Enviar al asistente'}
+          {pending ? 'Analizando…' : 'Enviar a FacturIA'}
         </button>
         {aiEnabled && <details><summary>Nivel de análisis</summary><label className="field"><span className="sr-only">Nivel de análisis</span>
           <select className="control" value={level} onChange={event => setLevel(event.target.value === 'high' ? 'high' : 'medium')}>
@@ -97,7 +107,7 @@ function Assistant({turns, pending, aiEnabled, initial = '', send}: AssistantPro
           </select>
         </label></details>}
       </div>
-      <p className="note">{aiEnabled ? 'Escribe datos ficticios. Para leer un comprobante bancario usa «Leer transferencia».' : 'El asistente local te indica qué falta y permite completar la captura.'}</p>
+      <p className="note">Usa datos ficticios. Los mensajes enviados se guardan en tu borrador.</p>
     </form>
   </section>;
 }
@@ -111,16 +121,15 @@ function initialPending(data: InvoiceFields, workspace: Workspace) {
   return result;
 }
 
-function Editor({workspace, draft, pending, mutate, startOver, turns, talk, transfer, setTransfer, expanded}: {
+function Editor({workspace, draft, pending, mutate, startOver, talk, expanded}: {
   workspace: Workspace; draft: SaleDraft; pending: boolean; startOver: () => void;
-  mutate: Mutate; turns: ChatTurn[];
+  mutate: Mutate;
   talk: (input: ChatInput, fields: InvoiceFields) => Promise<DemoResult | undefined>;
-  transfer?: Transfer; setTransfer: (value: Transfer) => void; expanded: boolean;
+  expanded: boolean;
 }) {
   const [data, setData] = useState(draft.payload.fields);
   const [reviewed, setReviewed] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const [proposal, setProposal] = useState<Advice>();
   const [info, setInfo] = useState('');
   const [originallyPending] = useState(() => initialPending(draft.payload.fields, workspace));
   const review = reviewInvoice(data, workspace.issuer);
@@ -135,8 +144,8 @@ function Editor({workspace, draft, pending, mutate, startOver, turns, talk, tran
     setInfo('');
   }
 
-  async function save(advance: boolean) {
-    const result = await mutate({kind: 'update', id: draft.id, version: draft.version, fields: data});
+  async function save(advance: boolean, next = data) {
+    const result = await mutate({kind: 'update', id: draft.id, version: draft.version, fields: next});
     if (!result?.draft) return false;
     setData(result.draft.payload.fields);
     setReviewed(advance);
@@ -148,12 +157,12 @@ function Editor({workspace, draft, pending, mutate, startOver, turns, talk, tran
     const source = draft.payload.evidence[field];
     return <label className="field" key={field}>
       {fieldLabels[field]}
-      {selectOptions[field] ? <span className="select-wrap"><select className="control" value={data[field]} onChange={event => update(field, event.target.value)}>
+      {selectOptions[field] ? <span className="select-wrap"><select className="control" disabled={pending} value={data[field]} onChange={event => update(field, event.target.value)}>
         <option value="">Elige uno</option>
         {data[field] && !selectOptions[field]?.some(([key]) => key === data[field]) && <option value={data[field]}>{data[field]} · Fuera del demo</option>}
         {selectOptions[field]?.map(([key, value]) => <option key={key} value={key}>{value}</option>)}
       </select><ChevronDown aria-hidden="true" /></span>
-        : <input className="control" value={data[field]} maxLength={180} inputMode={['quantity', 'subtotal', 'unitPrice'].includes(field) ? 'decimal' : 'text'}
+        : <input className="control" disabled={pending} value={data[field]} maxLength={180} inputMode={['quantity', 'subtotal', 'unitPrice'].includes(field) ? 'decimal' : 'text'}
             aria-invalid={!!review.errors[field]} onChange={event => update(field, event.target.value)} />}
       {remaining.has(field) && !data[field] && <small>Pendiente</small>}
       {review.errors[field] && <small className="error">{review.errors[field]}</small>}
@@ -165,8 +174,17 @@ function Editor({workspace, draft, pending, mutate, startOver, turns, talk, tran
 
   async function send(input: ChatInput) {
     const result = await talk(input, data);
-    if (!result) return false;
-    setProposal(result.advice && Object.keys(result.advice.changes).length ? result.advice : undefined);
+    if (!result?.draft) return false;
+    setData(result.draft.payload.fields);
+    setReviewed(false);
+    setInfo('');
+    return true;
+  }
+
+  async function saveTransfer(transfer: Transfer) {
+    const result = await mutate({kind: 'transfer', id: draft.id, version: draft.version, transfer, fields: data});
+    if (!result?.draft) return false;
+    setData(result.draft.payload.fields);
     setReviewed(false);
     return true;
   }
@@ -177,23 +195,14 @@ function Editor({workspace, draft, pending, mutate, startOver, turns, talk, tran
         <h1 id="connected-editor-heading">{reviewed ? 'Revisar factura demo' : 'Borrador de factura'}</h1>
         <button className="button" type="button" onClick={() => changed ? setLeaving(true) : startOver()} disabled={pending}><ArrowLeft aria-hidden="true" />Volver a Facturar</button>
       </header>
-      <Assistant turns={turns.length || draft.text === 'Captura manual' ? turns : [{role: 'user', text: draft.text}]}
-        pending={pending} aiEnabled={workspace.aiEnabled} send={send} />
-      {proposal && <section className="stack assistant-proposal" aria-label="Sugerencias del asistente">
-        <h2>Datos encontrados para revisar</h2>
-        <ul>{(Object.keys(proposal.changes) as Field[]).map(field => <li key={field}>{fieldLabels[field]} · {proposal.changes[field]}</li>)}</ul>
-        <button className="button" type="button" onClick={() => {
-          const next = {...data};
-          for (const [field, value] of Object.entries(proposal.changes) as [Field, string][]) if (!next[field]) next[field] = value;
-          setData(next); setProposal(undefined); setReviewed(false); setInfo('Datos sugeridos listos para revisar y guardar.');
-        }}>Aplicar datos encontrados</button>
-      </section>}
-      <TransferReader transfer={transfer} setTransfer={setTransfer} invoiceTotal={data.currency === 'MXN' && review.total !== null ? formatCents(review.total) : undefined} useSubtotal={!data.subtotal && !data.unitPrice} expanded={expanded} apply={(payment, subtotal) => {
-        setData(previous => ({...previous, paymentForm: previous.paymentForm || '03',
-          currency: previous.currency || payment.currency || '',
-          subtotal: previous.subtotal || (subtotal && !previous.unitPrice ? payment.amount ?? '' : '')}));
-        setReviewed(false);
-        setInfo(data.paymentForm && data.paymentForm !== '03' ? 'La forma capturada es distinta a la transferencia. Revísala en los datos de la factura.' : 'Pago leído. Revisa los datos antes de guardar.');
+      <Assistant turns={draftTurns(draft)} pending={pending} aiEnabled={workspace.aiEnabled} send={send} />
+      <TransferReader transfer={draft.payload.transfer} saveTransfer={saveTransfer} pending={pending}
+        invoiceTotal={data.currency === 'MXN' && review.total !== null ? formatCents(review.total) : undefined} useSubtotal={!data.subtotal && !data.unitPrice} expanded={expanded} apply={async (payment, subtotal) => {
+        const saved = await save(false, {...data, paymentForm: data.paymentForm || '03',
+          currency: data.currency || payment.currency || '',
+          subtotal: data.subtotal || (subtotal && !data.unitPrice ? payment.amount ?? '' : '')});
+        if (saved && data.paymentForm && data.paymentForm !== '03') setInfo('La forma capturada es distinta a la transferencia. Revísala en los datos de la factura.');
+        return saved;
       }} />
       {reviewed ? <>
         <p>Revisa los importes y guarda la factura de prueba para descargar su PDF y XML.</p>
@@ -212,7 +221,7 @@ function Editor({workspace, draft, pending, mutate, startOver, turns, talk, tran
         </div>}
         {workspace.clients.length > 0 && <label className="field">Usar un cliente guardado
           <span className="select-wrap">
-            <select className="control" value={workspace.clients.some(item => item.rfc === data.rfc) ? data.rfc : ''} onChange={event => {
+            <select className="control" disabled={pending} value={workspace.clients.some(item => item.rfc === data.rfc) ? data.rfc : ''} onChange={event => {
               const client = workspace.clients.find(item => item.rfc === event.target.value);
               if (client) {setData(fromClient(data, client)); setReviewed(false); setInfo('Ficha de cliente aplicada.');}
             }}>
@@ -258,8 +267,6 @@ function Editor({workspace, draft, pending, mutate, startOver, turns, talk, tran
 export function ConnectedChat({workspace}: {workspace: Workspace}) {
   const {activeId, open, run} = useConnectedDemo();
   const [sample, setSample] = useState<Sample>();
-  const [turns, setTurns] = useState<ChatTurn[]>([]);
-  const [transfer, setTransfer] = useState<Transfer>();
   const [expanded, setExpanded] = useState(false);
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState('');
@@ -273,8 +280,8 @@ export function ConnectedChat({workspace}: {workspace: Workspace}) {
     setNotice('');
     try {
       const result = await run(body);
-      setNotice(result.notice ?? '');
-      if (result.draft) open(result.draft.id);
+      const created = result.draft;
+      if (!active && created) open(current => current === activeId ? created.id : current);
       return result;
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Intenta de nuevo.');
@@ -285,35 +292,27 @@ export function ConnectedChat({workspace}: {workspace: Workspace}) {
   }
 
   async function talk({text, effort}: ChatInput, data?: InvoiceFields) {
+    const target = active && data
+      ? {id: active.id, version: active.version, fields: data}
+      : {id: crypto.randomUUID()};
     if (looksLikeTransferReceipt(text)) {
-      const payment = readTransfer(text);
-      if (!active) {
-        if (!(await mutate({kind: 'manual', id: crypto.randomUUID()}))) return undefined;
-      }
-      setTransfer(payment);
-      setExpanded(true);
-      setTurns(previous => [...previous.slice(-10), {role: 'user', text: 'Comprobante de transferencia'}, {role: 'assistant', text: labels.payment}]);
-      return {workspace};
+      const result = await mutate({kind: 'transfer', ...target, transfer: readTransfer(text)});
+      if (result) setExpanded(true);
+      return result;
     }
-    const result = await mutate(active && data
-      ? {kind: 'assist', id: active.id, text, effort, fields: data}
-      : {kind: 'analyze', id: crypto.randomUUID(), text, effort});
-    if (!result) return undefined;
-    if (result.transfer) setTransfer(result.transfer);
-    if (result.advice) setTurns(previous => [...previous.slice(-10), {role: 'user', text}, {role: 'assistant', text: result.advice!.reply}]);
-    return result;
+    return mutate({kind: active && data ? 'assist' : 'analyze', ...target, text, effort});
   }
 
   function startOver() {
     open('');
-    setSample(undefined); setTurns([]); setTransfer(undefined); setExpanded(false); setNotice('');
+    setSample(undefined); setExpanded(false); setNotice('');
   }
 
   return <main className="chat-layout connected-chat">
     {notice && <p className="connected-notice" role="status">{notice}</p>}
     {active?.status === 'draft'
       ? <Editor key={active.id} workspace={workspace} draft={active} pending={pending} mutate={mutate} startOver={startOver}
-          turns={turns} talk={talk} transfer={transfer} setTransfer={setTransfer} expanded={expanded} />
+          talk={talk} expanded={expanded} />
       : active?.output ? <section className="chat-main chat-done stack">
         <h1>Tu factura demo está lista</h1>
         <p className="done-label success-text"><CircleCheck aria-hidden="true" />Guardada en Mis facturas</p>
@@ -329,7 +328,7 @@ export function ConnectedChat({workspace}: {workspace: Workspace}) {
             <button className="button" type="button" disabled={pending} onClick={() => void mutate({kind: 'manual', id: crypto.randomUUID()})}>Captura manual</button>
             <button className="button" type="button" disabled={pending} onClick={async () => {if (await mutate({kind: 'manual', id: crypto.randomUUID()})) setExpanded(true);}}>Leer transferencia</button>
           </div>
-          <Assistant turns={turns} pending={pending} aiEnabled={workspace.aiEnabled} key={sample?.id ?? 0} initial={sample?.text} send={async input => !!(await talk(input))} />
+          <Assistant turns={[]} pending={pending} aiEnabled={workspace.aiEnabled} key={sample?.id ?? 0} initial={sample?.text} send={async input => !!(await talk(input))} />
         </section>
         <aside className="chat-preview"><p className="muted small">Así va tu factura</p><div className="preview-empty"><FileText aria-hidden="true" /><h2>Estructura demo</h2><p className="muted">Aparecerá cuando el chat encuentre datos de una venta.</p></div></aside>
       </>}

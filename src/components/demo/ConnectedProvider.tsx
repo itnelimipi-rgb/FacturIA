@@ -1,16 +1,17 @@
 'use client';
 
-import {createContext, useContext, useEffect, useState, type ReactNode} from 'react';
+import {createContext, useContext, useEffect, useState, type Dispatch, type ReactNode, type SetStateAction} from 'react';
 import type {SaleDraft, Workspace} from '../../lib/invoiceDemo';
 
-import type {Advice, Transfer} from '../../lib/invoiceDemoHelp';
-
-export type DemoResult = {advice?: Advice; transfer?: Transfer;available?: boolean; workspace: Workspace | null; draft?: SaleDraft; notice?: string; error?: string};
+export type DemoResult = {available?: boolean; workspace: Workspace | null; draft?: SaleDraft; error?: string};
 
 export async function demoRequest(body?: Record<string, unknown>, signal?: AbortSignal): Promise<DemoResult> {
   const response = await fetch('/api/facturacion-demo', {
     cache: 'no-store', signal,
-    ...(body ? {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)} : {}),
+    ...(body ? {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body),
+      keepalive: ['analyze', 'assist', 'transfer', 'update'].some(kind => kind === body.kind),
+    } : {}),
   });
   const result: DemoResult = await response.json();
   if (!response.ok) throw new Error(result.error || 'No se pudo completar la operación en el demo.');
@@ -22,7 +23,7 @@ type ConnectedContext = {
   available: boolean;
   workspace: Workspace | null;
   activeId: string;
-  open: (id: string) => void;
+  open: Dispatch<SetStateAction<string>>;
   run: (body: Record<string, unknown>) => Promise<DemoResult>;
 };
 

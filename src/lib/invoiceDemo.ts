@@ -14,7 +14,22 @@ export const invoiceFieldsSchema = z.object(strings);
 export type InvoiceFields = z.infer<typeof invoiceFieldsSchema>;
 export const emptyFields = Object.fromEntries(fields.map(field => [field, ''])) as InvoiceFields;
 export type Evidence = Partial<Record<Field, string>>;
-export type DraftPayload = {fields: InvoiceFields; evidence: Evidence; mode: 'claude' | 'local' | 'manual'};
+export type ChatList = {title: string; items: string[]};
+export type ChatTurn = {role: 'user' | 'assistant'; text: string; lists?: ChatList[]};
+export const transferSchema = z.object({
+  recognized: z.boolean(),
+  amount: z.string().regex(/^\d{1,7}\.\d{2}$/).optional(),
+  currency: z.literal('MXN').optional(),
+  date: z.string().regex(/^(?:\d{2}[/.-]\d{2}[/.-]\d{4}|\d{4}-\d{2}-\d{2})$/).optional(),
+});
+export type Transfer = z.infer<typeof transferSchema>;
+export type DraftPayload = {
+  fields: InvoiceFields;
+  evidence: Evidence;
+  mode: 'claude' | 'local' | 'manual';
+  turns?: ChatTurn[];
+  transfer?: Transfer;
+};
 
 const rfc = z.string().trim().toUpperCase().regex(/^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/);
 const postalCode = z.string().trim().regex(/^\d{5}$/);
@@ -42,6 +57,11 @@ export type SaleDraft = {
   output: InvoiceOutput | null;
   createdAt: string;
 };
+
+export function draftTurns(draft: SaleDraft | null) {
+  if (!draft) return [];
+  return draft.payload.turns ?? (draft.text === 'Captura manual' ? [] : [{role: 'user' as const, text: draft.text}]);
+}
 
 export type Workspace = {
   name: string;

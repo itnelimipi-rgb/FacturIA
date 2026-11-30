@@ -18,9 +18,25 @@ test('the reported message preserves roses and quantity without mistaking an ano
   assert.equal(draft.fields.paymentForm, '03');
   assert.equal(classifyHelp(text), 'requirements');
   const advice = proposals(emptyFields, draft, SAMPLE_ISSUER, classifyHelp(text));
-  assert.match(advice.reply, /precio por unidad|subtotal/);
-  assert.doesNotMatch(advice.reply, /Completa tú/);
+  assert.equal(advice.lists.length, 1);
+  assert.match(advice.lists[0].items.join(' '), /precio por unidad o subtotal/);
+  assert.doesNotMatch(advice.lists[0].items.join(' '), /cantidad|forma de pago/);
   assert.equal(buyerName('Flores del Valle'), true);
+});
+
+test('FacturIA splits an empty request into two concise lists and uses a saved sale to interpret a follow-up', () => {
+  const question = '¿Qué necesito para facturar?';
+  const advice = proposals(emptyFields, evidenceDraft(question), SAMPLE_ISSUER, classifyHelp(question));
+  assert.deepEqual(advice.lists.map(list => list.title), ['1. Venta y pago', '2. Datos fiscales']);
+  assert.ok(advice.lists.every(list => list.items.length <= 3));
+  const paused = evidenceDraft('¿Qué necesito para facturar 4 ramos?').fields;
+  const followUp = evidenceDraft('Son de girasol', undefined, paused);
+  const resumed = proposals(paused, followUp, SAMPLE_ISSUER, 'sale');
+  assert.equal(resumed.changes.description, 'girasol');
+  assert.equal(resumed.lists.length, 1);
+  assert.match(resumed.lists[0].items.join(' '), /precio por unidad/);
+  assert.doesNotMatch(resumed.lists[0].items.join(' '), /producto,/);
+  assert.equal(evidenceDraft('Son de girasol').fields.description, '');
 });
 
 test('the assistant identifies a named client with real evidence and asks for a price on a partial question', () => {

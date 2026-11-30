@@ -2,15 +2,17 @@
 
 import {FileSearch} from 'lucide-react';
 import {useEffect, useRef, useState} from 'react';
-import {SAMPLE_TRANSFER, readTransfer, type Transfer} from '../../lib/invoiceDemoHelp';
+import type {Transfer} from '../../lib/invoiceDemo';
+import {SAMPLE_TRANSFER, readTransfer} from '../../lib/invoiceDemoHelp';
 
-export function TransferReader({transfer, setTransfer, apply, useSubtotal, expanded, invoiceTotal}: {
+export function TransferReader({transfer, saveTransfer, apply, useSubtotal, expanded, invoiceTotal, pending}: {
   transfer?: Transfer;
-  setTransfer: (value: Transfer) => void;
-  apply: (transfer: Transfer, subtotal: boolean) => void;
+  saveTransfer: (value: Transfer) => Promise<boolean>;
+  apply: (transfer: Transfer, subtotal: boolean) => Promise<boolean>;
   useSubtotal: boolean;
   invoiceTotal?: string;
   expanded: boolean;
+  pending: boolean;
 }) {
   const [text, setText] = useState('');
   const [includeAmount, setIncludeAmount] = useState(false);
@@ -20,12 +22,16 @@ export function TransferReader({transfer, setTransfer, apply, useSubtotal, expan
   const panel = useRef<HTMLDetailsElement>(null);
   useEffect(() => () => operation.current?.abort(), []);
 
-  function read(source: string) {
+  async function read(source: string) {
     const parsed = readTransfer(source);
     setIncludeAmount(false);
-    setTransfer(parsed);
-    setError(parsed.recognized ? '' : 'No encontré una transferencia clara. Revisa el texto o captura el pago en el formulario.');
-    if (parsed.recognized) setText('');
+    if (!parsed.recognized) {
+      setError('No encontré una transferencia clara. Revisa el texto o captura el pago en el formulario.');
+      return;
+    }
+    setError('');
+    if (await saveTransfer(parsed)) setText('');
+    else setError('No se guardaron los datos del pago. Intenta leer el comprobante de nuevo.');
   }
 
   async function upload(file: File) {
@@ -37,7 +43,7 @@ export function TransferReader({transfer, setTransfer, apply, useSubtotal, expan
     try {
       const {extractDocumentInBrowser} = await import('../../lib/documentExtractionBrowser');
       const result = await extractDocumentInBrowser(file, {signal: controller.signal, onProgress: event => setProgress(event.label)});
-      if (!controller.signal.aborted) read(result.text);
+      if (!controller.signal.aborted) await read(result.text);
     } catch {
       if (!controller.signal.aborted) setError('No pude leer el archivo. Pega el texto o usa una captura más clara.');
     } finally {
@@ -48,16 +54,16 @@ export function TransferReader({transfer, setTransfer, apply, useSubtotal, expan
   return <details className="transfer-reader" ref={panel} open={expanded || transfer !== undefined || undefined}>
     <summary>Leer transferencia</summary>
     <div className="stack">
-      <p className="muted">Pega el texto o carga una captura o PDF de prueba. Se lee en tu dispositivo. El comprobante se queda en tu dispositivo.</p>
+      <p className="muted">Pega el texto o carga una captura o PDF de prueba. La lectura es local. En el borrador solo se guardan monto, moneda y fecha detectados.</p>
       <label className="field">Texto del comprobante
-        <textarea className="control" rows={3} maxLength={4000} value={text} onChange={event => setText(event.target.value)} />
+        <textarea className="control" rows={3} maxLength={4000} disabled={pending} value={text} onChange={event => setText(event.target.value)} />
       </label>
       <div className="actions">
-        <button className="button" type="button" disabled={!text.trim()} onClick={() => read(text)}><FileSearch aria-hidden="true" />Leer texto</button>
-        <button className="button text-button" type="button" onClick={() => read(SAMPLE_TRANSFER)}>Usar comprobante de ejemplo</button>
+        <button className="button" type="button" disabled={pending || !!progress || !text.trim()} onClick={() => void read(text)}><FileSearch aria-hidden="true" />Leer texto</button>
+        <button className="button text-button" type="button" disabled={pending || !!progress} onClick={() => void read(SAMPLE_TRANSFER)}>Usar comprobante de ejemplo</button>
       </div>
       <label className="field">Subir captura o PDF
-        <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" onChange={event => {
+        <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" disabled={pending} onChange={event => {
           const file = event.currentTarget.files?.[0];
           if (file) void upload(file);
           event.currentTarget.value = '';
@@ -72,7 +78,11 @@ export function TransferReader({transfer, setTransfer, apply, useSubtotal, expan
           <p className="warning-text">El pago y el total calculado son distintos. Total de la factura ${invoiceTotal} MXN.</p>}
         <p className="note">El monto pagado puede incluir IVA o corresponder a un anticipo. Confirma a qué venta pertenece.</p>
         {transfer.amount && transfer.currency === 'MXN' && useSubtotal && <label className="checkbox"><input type="checkbox" checked={includeAmount} onChange={event => setIncludeAmount(event.target.checked)} />Confirmo que es el subtotal de esta venta antes de IVA</label>}
-        <button className="button" type="button" onClick={() => {apply(transfer, includeAmount); setIncludeAmount(false); if (panel.current) panel.current.open = false;}}>Aplicar datos del pago</button>
+        <button className="button" type="button" disabled={pending} onClick={async () => {
+          if (!await apply(transfer, includeAmount)) return;
+          setIncludeAmount(false);
+          if (panel.current) panel.current.open = false;
+        }}>Aplicar datos del pago</button>
       </div>}
     </div>
   </details>;

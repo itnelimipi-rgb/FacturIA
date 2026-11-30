@@ -78,7 +78,8 @@ export function ConnectedInvoices({workspace}: {workspace: Workspace}) {
   const shown = workspace.drafts.filter(draft => (filter === 'all' || draft.status === filter)
     && [draft.folio, draft.payload.fields.customer, draft.payload.fields.description].some(value => (value ?? '').toLowerCase().includes(query.trim().toLowerCase())));
   const drafts = workspace.drafts.filter(draft => draft.status === 'draft').length;
-  const label = (draft: SaleDraft) => draft.payload.fields.customer || draft.payload.fields.description || 'Venta sin completar';
+  const label = (draft: SaleDraft) => draft.payload.fields.customer || draft.payload.fields.description
+    || (draft.payload.transfer?.recognized ? 'Transferencia registrada' : draft.payload.turns?.length ? 'Consulta de facturación' : 'Venta sin completar');
 
   return <main className="workspace-page invoice-page">
     <header className="page-title between"><div><h1>Mis facturas</h1><p className="muted">{drafts} {drafts === 1 ? 'borrador' : 'borradores'} en tu espacio de prueba.</p></div>
