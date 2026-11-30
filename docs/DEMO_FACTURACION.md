@@ -1,30 +1,35 @@
 # FacturIA · Demo conectado de facturación por chat
 
 El demo usa cuentas, sesiones y registros de PostgreSQL. Recibe una venta en
-español, prepara un borrador editable y genera una estructura JSON al confirmar.
+español, prepara un borrador editable y genera un PDF y un XML de demostración al confirmar.
 Cada estructura tiene un folio interno `DEMO-…`, `demo: true` y
-`validezFiscal: false`. El demo no integra timbrado, CSD, generación de XML o
-PDF fiscal, envío al comprador ni cancelación ante el SAT. Usa datos ficticios.
+`validezFiscal: false`. El demo no integra timbrado, CSD, generación de CFDI ni PDF fiscal, envío al comprador ni cancelación ante el SAT. Usa datos ficticios.
 
 ## Revisión manual
 
 1. Abre `http://127.0.0.1:3000/iniciar-sesion` con la cuenta local preparada.
    Puedes ver la primera estructura en **Mis facturas** o registrar otra cuenta
    de prueba para empezar con un espacio vacío.
-2. En **Facturar**, pulsa **Cargar una venta de ejemplo de clavel**. Aparece el
+2. En **Facturar**, pulsa **Cargar venta de ejemplo**. Aparece el
    mensaje y se agregan una ficha de emisor y una de cliente ficticios si
-   faltaban. Pulsa **Analizar venta**.
+   faltaban. Pulsa **Enviar al asistente**.
 3. Revisa cantidad, concepto, ficha del comprador y resumen. La operación de
    ejemplo declara 200 ramos, $18,000 MXN antes de IVA y una tasa de 16% elegida
    para ilustrar el cálculo. El total esperado es $20,880.00 MXN.
-4. Pulsa **Revisar estructura**, luego **Guardar estructura demo** y descarga
-   el JSON. Al volver a iniciar sesión debe seguir en **Mis facturas**.
+4. Pulsa **Revisar factura**, luego **Guardar factura demo** y descarga
+   los archivos PDF y XML. Al volver a iniciar sesión debe seguir en **Mis facturas**.
 5. Prueba **Vendí 24 cajas de rosa a Cliente Ficticio por 900 pesos mexicanos**.
    La cantidad existe en la frase, pero el tipo de importe y la tasa de IVA
    son ambiguos. Busca los campos pendientes y verifica que no se pueda
    confirmar hasta completarlos. Puedes guardar el borrador y reanudarlo.
-6. Prueba **Captura manual** si quieres saltarte el análisis o completar una
-   venta con una frase que el asistente no entiende.
+6. Prueba **Captura manual** y pregunta en el chat qué te falta. Los datos
+   encontrados en respuestas sucesivas se muestran antes de aplicarlos. Usa
+   **Volver a Facturar** para salir o **Eliminar borrador** para quitarlo del
+   espacio de prueba. También puedes eliminarlo desde **Mis facturas**.
+7. En **Leer transferencia**, pega el texto, carga un PDF o una captura, o usa
+   el comprobante de ejemplo. Revisa el monto y aplica la forma de pago. El
+   comprobante se lee localmente. Su importe solo se usa como subtotal si
+   confirmas que corresponde a esta venta antes de IVA.
 
 El demo admite un concepto de ingreso nacional en MXN por estructura. Las
 claves de producto, unidad, régimen y uso se revisan por formato y son
@@ -73,6 +78,22 @@ formulario. El backend revalida al confirmar, impide contradicciones de
 importe y guarda una copia de la estructura con el folio en una única
 transacción. Repetir la confirmación conserva el folio. Cada consulta y
 modificación de registros se limita a la cuenta autenticada.
+
+## Si la persona que pagó es desconocida
+
+Para una factura nominativa solicita nombre fiscal, RFC, código postal fiscal,
+régimen y uso de CFDI del receptor. Puede darte esos datos por mensaje. El CEP
+permite documentar un pago SPEI y puede descargarse en PDF o XML, pero la cuenta
+que pagó puede ser de otra persona. El XML del CEP acredita el pago y es un
+documento distinto del XML fiscal de la venta.
+[Datos del receptor según el SAT](https://wwwmat.sat.gob.mx/aplicacion/75169/servicio-de-facturacion-cfdi-version-4.0-)
+[Comprobante electrónico de pago de Banxico](https://www.banxico.org.mx/footer-es/preguntas-frecuentes-dudas-ba.html)
+
+Cuando corresponda facturar operaciones con el público en general, registra
+las ventas para la factura global del periodo que corresponda. El demo actual
+permite guardar la operación pendiente y explica esa opción. La factura
+global requiere su propio flujo, con periodo y los demás campos del SAT.
+[RMF 2026](https://sat.gob.mx/minisitio/NormatividadRMFyRGCE/documentos2026/rmf/rmf/RMF_2026-DOF-28122025.pdf)
 
 ## Qué tendría que resolver la versión fiscal
 

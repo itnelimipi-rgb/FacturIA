@@ -54,7 +54,19 @@ export type Workspace = {
 
 export const fiscalNote = 'DEMO · Estructura de ejemplo sin validez fiscal.';
 
+export function simplify(value: string): string {
+  return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+
+export function buyerName(value: string): boolean {
+  const name = simplify(value);
+  return /\p{L}{2}/u.test(name)
+    && !/^(?:(?:un|una|el|la|mi|otro|otra|algun|alguna)\s+(?:cliente|persona|comprador|empresa)|cliente(?: desconocido| nuevo)?$|desconocid[oa]|alguien|anonim[oa]|publico en general|sin (?:nombre|datos)|nadie|(?:transferencia|spei|pago|efectivo|ramos|flores)$)\b/u.test(name)
+    && !/\b(?:que necesito|que necesitas|como (?:hago|puedo|se hace|facturo)|en transferencia|por transferencia|pago por|para la factura|no se (?:quien|el nombre))\b/u.test(name);
+}
+
 const valid: Partial<Record<Field, (value: string) => boolean>> = {
+  customer: buyerName,
   rfc: value => rfc.safeParse(value).success,
   postalCode: value => postalCode.safeParse(value).success,
   regime: value => regime.safeParse(value).success,

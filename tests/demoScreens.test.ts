@@ -127,11 +127,11 @@ test('the previews keep credentials on the server and only appearance touches br
   const storage = /\b(localStorage|sessionStorage|indexedDB)\b/;
   for (const path of scanned.flatMap(sourcesIn)) {
     const source = withoutComments(readFileSync(path, 'utf8'));
-    const integrated = ['ConnectedProvider.tsx', 'ConnectedRecords.tsx', 'AuthScreen.tsx'].some(file => path.endsWith(file));
+    const integrated = ['ConnectedProvider.tsx', 'ConnectedRecords.tsx', 'ConnectedChat.tsx', 'AuthScreen.tsx'].some(file => path.endsWith(file));
     if (integrated) {
       assert.doesNotMatch(source, /ANTHROPIC_API_KEY|@anthropic-ai|\/server\/|https?:\/\//, path);
       const routes = [...source.matchAll(/['"](?:\/api\/)([^'"]+)['"]/g)].map(match => match[1]);
-      assert.ok(routes.every(route => ['facturacion-demo', 'auth/', 'auth/sign-out'].includes(route)), path);
+      assert.ok(routes.every(route => ['facturacion-demo', 'facturacion-demo/', 'auth/', 'auth/sign-out'].includes(route)), path);
     } else assert.doesNotMatch(source, network, path);
     if (!path.endsWith('Theme.tsx')) assert.doesNotMatch(source, storage, path);
   }

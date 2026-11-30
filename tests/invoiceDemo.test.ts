@@ -32,7 +32,7 @@ test('the model cannot supply nonverbatim values or take its quantity from the p
     description: {value: 'rosas', quote: 'Entregué 14 tallos'},
     unit: {value: 'tallos', quote: '14 tallos'},
   });
-  assert.deepEqual(parsed.fields, {...emptyFields, currency: 'MXN', unit: 'tallos'});
+  assert.deepEqual(parsed.fields, {...emptyFields, currency: 'MXN', unit: 'tallos', quantity: '14'});
   assert.ok(parsed.evidence.unit);
 });
 

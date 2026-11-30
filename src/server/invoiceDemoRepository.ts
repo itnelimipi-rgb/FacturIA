@@ -1,15 +1,27 @@
 import type {Pool} from 'pg';
-import {clientSchema, folioLabel, fromClient, invoiceOutput, issuerSchema, normalizeFields, SAMPLE_CLIENT, SAMPLE_ISSUER, type Client, type DraftPayload, type InvoiceFields, type Issuer, type SaleDraft, type Workspace} from '../lib/invoiceDemo';
+import {buyerName, clientSchema, simplify, folioLabel, fromClient, invoiceOutput, issuerSchema, normalizeFields, SAMPLE_CLIENT, SAMPLE_ISSUER, type Client, type DraftPayload, type InvoiceFields, type Issuer, type SaleDraft, type Workspace} from '../lib/invoiceDemo';
+import {matchClient} from '../lib/invoiceDemoHelp';
 import {HttpError} from './http';
 
 type DemoSaleRow = {id: string; version: number; status: SaleDraft['status']; description: string; payload: DraftPayload; folio: number | null; output: SaleDraft['output']; created_at: Date};
-const readSale = (row: DemoSaleRow): SaleDraft => ({
-  id: row.id, version: row.version, status: row.status, text: row.description, payload: row.payload,
-  folio: row.folio === null ? null : folioLabel(row.folio), output: row.output, createdAt: row.created_at.toISOString(),
-});
+const readSale = (row: DemoSaleRow): SaleDraft => {
+  let payload = row.payload;
+  if (row.status === 'draft' && payload.fields.customer && !buyerName(payload.fields.customer)) {
+    const evidence = {...payload.evidence};
+    delete evidence.customer;
+    payload = {...payload, fields: {...payload.fields, customer: ''}, evidence};
+  }
+  return {id: row.id, version: row.version, status: row.status, text: row.description, payload,
+    folio: row.folio === null ? null : folioLabel(row.folio), output: row.output, createdAt: row.created_at.toISOString()};
+};
 
 export class InvoiceDemoRepository {
   constructor(private readonly db: Pool) {}
+
+  async issuer(userId: string): Promise<Issuer | null> {
+    const {rows} = await this.db.query<{issuer: Issuer}>('SELECT issuer FROM app_invoice_demo_settings WHERE user_id=$1', [userId]);
+    return rows[0]?.issuer ?? null;
+  }
 
   async workspace(userId: string, name: string, aiEnabled: boolean): Promise<Workspace> {
     const [settings, clients, drafts] = await Promise.all([
@@ -26,26 +38,26 @@ export class InvoiceDemoRepository {
     return result.rows[0] ? readSale(result.rows[0]) : null;
   }
 
+  async reuseClient<T extends DraftPayload>(userId: string, payload: T, utterance: string): Promise<T> {
+    const {rows} = await this.db.query<{details: Client}>('SELECT details FROM app_invoice_demo_clients WHERE user_id=$1', [userId]);
+    const clients = rows.map(row => row.details);
+    const source = payload.fields;
+    const exactReply = !source.customer && !source.rfc && clients.some(client => simplify(client.name) === simplify(utterance));
+    const client = matchClient(exactReply ? {...source, customer: utterance} : source, clients);
+    if (!client) return payload;
+    const saved = fromClient(source, client);
+    const keys = ['customer', 'rfc', 'postalCode', 'regime', 'cfdiUse'] as const;
+    if (keys.some(field => source[field] && simplify(source[field]) !== simplify(saved[field]))) return payload;
+    const evidence = {...payload.evidence};
+    for (const field of keys) if (!source[field]) evidence[field] = 'Ficha guardada · ' + client.name;
+    return {...payload, fields: {...saved, customer: saved.customer}, evidence};
+  }
+
   async createDraft(userId: string, id: string, text: string, payload: DraftPayload) {
     const current = await this.find(userId, id);
     if (current) {
       if (current.text !== text) throw new HttpError(409, 'Ese intento corresponde a otra venta.');
       return current;
-    }
-    const entries = await this.db.query<{details: Client}>(
-      'SELECT details FROM app_invoice_demo_clients WHERE user_id=$1 AND CASE WHEN $2<>\'\' THEN rfc=$2 ELSE lower(details->>\'name\')=lower($3) END LIMIT 2',
-      [userId, payload.fields.rfc, payload.fields.customer],
-    );
-    // Reuse a client only when the match is unique and their saved fields agree with what was written.
-    if (entries.rows.length === 1) {
-      const client = entries.rows[0].details;
-      const saved = fromClient(payload.fields, client);
-      const comparison = ['customer', 'rfc', 'postalCode', 'regime', 'cfdiUse'] as const;
-      if (comparison.every(field => !payload.fields[field] || payload.fields[field].toUpperCase() === saved[field].toUpperCase())) {
-        const evidence = {...payload.evidence};
-        for (const field of comparison) if (!payload.fields[field]) evidence[field] = 'Ficha guardada · ' + client.name;
-        payload = {...payload, fields: {...saved, customer: payload.fields.customer || saved.customer}, evidence};
-      }
     }
     const result = await this.db.query<DemoSaleRow>(
       'INSERT INTO app_invoice_demo_sales(user_id,id,description,payload) VALUES($1,$2,$3,$4) ON CONFLICT(user_id,id) DO NOTHING RETURNING *',
@@ -147,6 +159,14 @@ export class InvoiceDemoRepository {
     } finally {
       connection.release();
     }
+  }
+
+  async deleteDraft(userId: string, id: string, version: number) {
+    const result = await this.db.query("DELETE FROM app_invoice_demo_sales WHERE user_id=$1 AND id=$2 AND version=$3 AND status='draft'", [userId, id, version]);
+    if (result.rowCount) return;
+    const existing = await this.find(userId, id);
+    if (!existing) throw new HttpError(404, 'No encontramos ese borrador.');
+    throw new HttpError(409, 'El borrador cambió o ya se confirmó. Vuelve a cargar Mis facturas.');
   }
 
   async cancel(userId: string, id: string) {

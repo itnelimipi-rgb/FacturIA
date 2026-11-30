@@ -12,10 +12,10 @@ cuando la plataforma está configurada.
 | `/` | Portada, ejemplos y preguntas frecuentes |
 | `/iniciar-sesion` y `/crear-cuenta` | Acceso y registro en el espacio de pruebas |
 | `/demo` | Análisis, datos pendientes, revisión y guardado de una estructura demo |
-| `/demo/facturas` | Borradores, detalle, filtros y descarga JSON |
+| `/demo/facturas` | Borradores, detalle, filtros y descargas PDF y XML |
 | `/demo/clientes` y `/demo/ajustes` | Fichas de clientes, emisor, folios y apariencia |
 
-El JSON incluye una advertencia de que carece de validez fiscal. Para configurar
+El PDF y el XML llevan una advertencia de que carecen de validez fiscal. Para configurar
 la clave, probar el flujo y ver los requisitos de una versión con timbrado,
 consulta la [guía del demo conectado](docs/DEMO_FACTURACION.md).
 

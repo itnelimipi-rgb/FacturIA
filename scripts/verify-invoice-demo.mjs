@@ -70,6 +70,21 @@ try {
   const replay = (await demo(owner, {kind: 'confirm', id: seed, version: draft.version, issuer})).draft;
   assert.equal(replay.folio, saved.folio, 'El reintento conserva el folio');
   assert.ok((await demo(owner)).workspace.drafts.some(item => item.id === seed && item.output.importes.total === '20880.00'));
+  for (const format of ['pdf', 'xml']) {
+    const path = publicRoute + '/' + seed + '/' + format;
+    const noSession = await fetch(new URL(path, base));
+    assert.equal(noSession.status, 401);
+    const download = await fetch(new URL(path, base), {headers: {Cookie: owner}});
+    assert.equal(download.status, 200);
+    assert.match(download.headers.get('content-disposition'), new RegExp('attachment;.*DEMO-.*\\.' + format));
+    const bytes = Buffer.from(await download.arrayBuffer());
+    if (format === 'pdf') assert.equal(bytes.subarray(0, 5).toString(), '%PDF-');
+    else assert.match(bytes.toString(), /FacturaDemo.*validezFiscal="false"/);
+    if (process.argv.includes('--save-downloads')) {
+      mkdirSync('.facturia-local/verify-downloads', {recursive: true});
+      writeFileSync('.facturia-local/verify-downloads/facturia-demo.' + format, bytes);
+    }
+  }
   console.log('Cuenta de revisión lista. Venta libre con Claude, cliente guardado, estructura y reintento correctos. Folio ' + saved.folio);
 } finally {
   await request('/api/auth/sign-out', {body: {}, cookie: owner});
@@ -89,6 +104,26 @@ try {
   const updated = (await demo(secondary, {kind: 'update', id, version: draft.version, fields: {...draft.payload.fields, tax: '0'}})).draft;
   assert.equal(updated.payload.evidence.tax, 'Captura confirmada en el formulario');
   await demo(secondary, {kind: 'update', id, version: draft.version, fields: draft.payload.fields}, 409);
+  await demo(secondary, {kind: 'examples'});
+  const reported = await demo(secondary, {kind: 'analyze', id: randomUUID(), text: 'vendi 5 ramos de flores a un cliente en transferencia que necesitas para la factura'});
+  assert.equal(reported.draft.payload.fields.customer, '');
+  assert.equal(reported.draft.payload.fields.quantity, '5');
+  assert.equal(reported.draft.payload.mode, 'claude');
+  assert.match(reported.advice.reply, /precio por unidad|subtotal/);
+  const fromChat = await demo(secondary, {kind: 'assist', id: reported.draft.id, text: 'CEC2107013M8', fields: reported.draft.payload.fields});
+  assert.equal(fromChat.advice.changes.rfc, 'CEC2107013M8');
+  assert.equal(fromChat.advice.changes.customer, 'CLIENTE EJEMPLO 4');
+  assert.equal(fromChat.advice.changes.postalCode, '51965');
+  const price = await demo(secondary, {kind: 'assist', id: reported.draft.id, text: 'Son 100 pesos cada ramo', fields: reported.draft.payload.fields});
+  assert.equal(price.advice.changes.unitPrice, '100');
+  const payment = await demo(secondary, {kind: 'assist', id: reported.draft.id, text: 'Comprobante de transferencia SPEI; Monto: 500 MXN', fields: reported.draft.payload.fields});
+  assert.equal(payment.transfer.amount, '500.00');
+  assert.deepEqual(payment.advice.changes, {});
+  await demo(secondary, {kind: 'deleteDraft', id: seed, version: 1}, 404);
+  await demo(secondary, {kind: 'deleteDraft', id: reported.draft.id, version: reported.draft.version});
+  assert.ok(!(await demo(secondary)).workspace.drafts.some(item => item.id === reported.draft.id));
+  const otherDownload = await fetch(new URL(publicRoute + '/' + seed + '/pdf', base), {headers: {Cookie: secondary}});
+  assert.equal(otherDownload.status, 404);
   console.log('Validación de datos ausentes, análisis alto, aislamiento, origen y concurrencia correctos.');
 } finally {
   await request('/api/auth/sign-out', {body: {}, cookie: secondary});

@@ -7,6 +7,7 @@ import {useState, type FormEvent} from 'react';
 import {clientSchema, fiscalNote, issuerSchema, type Client, type Issuer, type SaleDraft, type Workspace} from '../../lib/invoiceDemo';
 import {Modal} from '../ui/Modal';
 import {ThemeOptions} from '../ui/Theme';
+import {DraftDelete} from './DraftDelete';
 import {DemoOutput} from './ConnectedChat';
 import {useConnectedDemo} from './ConnectedProvider';
 
@@ -62,8 +63,13 @@ function FiscalForm({initial, pending, onSave}: {initial: Issuer | Client; pendi
 }
 
 export function ConnectedInvoices({workspace}: {workspace: Workspace}) {
-  const {open} = useConnectedDemo();
+  const {open, activeId} = useConnectedDemo();
   const {mutate, pending, notice} = useMutation();
+  const remove = async (draft: SaleDraft) => {
+    const removed = await mutate({kind: 'deleteDraft', id: draft.id, version: draft.version}, 'Borrador eliminado.');
+    if (removed && activeId === draft.id) open('');
+    return removed;
+  };
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
   const [selected, setSelected] = useState('');
@@ -92,14 +98,15 @@ export function ConnectedInvoices({workspace}: {workspace: Workspace}) {
           <tbody>{shown.map(draft => <tr key={draft.id}>
             <td><strong>{label(draft)}</strong><small>{draft.payload.fields.description}</small></td><td>{draft.folio ?? 'Sin folio'}</td>
             <td>{draft.output ? '$' + draft.output.importes.total : '—'}</td><td>{statusLabel[draft.status]}</td>
-            <td>{draft.status === 'draft' ? <Link className="button" href="/demo" onClick={() => open(draft.id)}>Completar datos</Link>
+            <td>{draft.status === 'draft' ? <div className="actions"><Link className="button" href="/demo" onClick={() => open(draft.id)}>Completar datos</Link><DraftDelete disabled={pending} remove={() => remove(draft)} /></div>
               : <button className="button" type="button" onClick={() => setSelected(draft.id)}><Eye aria-hidden="true" />Ver</button>}</td>
           </tr>)}</tbody>
         </table>
         <ul className="invoice-list">{shown.map(draft => <li key={draft.id}>{draft.status === 'draft'
-          ? <Link className="live-list-link" href="/demo" onClick={() => open(draft.id)}><strong>{label(draft)}</strong><small>Borrador · Completar datos</small></Link>
+          ? <div className="invoice-mobile-draft"><Link className="live-list-link" href="/demo" onClick={() => open(draft.id)}><strong>{label(draft)}</strong><small>Borrador · Completar datos</small></Link><DraftDelete disabled={pending} remove={() => remove(draft)} /></div>
           : <button type="button" onClick={() => setSelected(draft.id)}><span><strong>{label(draft)}</strong><small>{draft.folio}</small></span><span>{statusLabel[draft.status]}</span></button>}</li>)}</ul>
       </>}
+    {!active && <p role="status" className="note">{notice}</p>}
     {active && <Modal title="Detalle de la estructura demo" onClose={() => {setSelected(''); setConfirmCancel(false);}}>
       <DemoOutput key={active.id} draft={active} />
       {active.status === 'saved' && (confirmCancel ? <div className="stack">

@@ -926,3 +926,54 @@ body:has(dialog[open]) {
   align-content: center;
   min-height: 68px;
 }
+
+.assistant-box, .assistant-proposal, .transfer-reader {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.assistant-turns {
+  display: grid;
+  gap: 10px;
+  max-height: 340px;
+  overflow: auto;
+}
+.assistant-turns .user-message {
+  justify-self: end;
+}
+.assistant-message {
+  padding: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.assistant-box textarea, .transfer-reader textarea {
+  background: var(--bg);
+  resize: vertical;
+}
+.transfer-reader[open] > div, .invoice-fields-more[open] > div {
+  margin-top: 14px;
+}
+.transfer-result {
+  padding: 12px;
+  border-left: 2px solid var(--ink);
+}
+.chat-fields .fiscal-fields {
+  align-items: start;
+}
+.pending-data .note {
+  margin-top: 4px;
+}
+.invoice-mobile-draft {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.invoice-list .invoice-mobile-draft button {
+  display: inline-flex;
+  width: auto;
+  min-height: 44px;
+}
