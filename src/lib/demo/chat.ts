@@ -1,5 +1,7 @@
 import {REGIMES, SALES, SHOW_INVOICES_PROMPT, type Sale} from './script';
 
+import type {Client} from './clients';
+
 export type ChatStep = 'start' | 'missing' | 'review' | 'done';
 
 export const CLIENT_FIELDS = ['rfc', 'postalCode', 'regime'] as const;
@@ -15,6 +17,7 @@ export interface Subject {
   /** Frase de la venta; un borrador no la tiene. */
   prompt?: string;
   draftId?: string;
+  clientId?: string;
 }
 
 export interface IssuedSummary {
@@ -34,10 +37,13 @@ export interface ChatState {
   /** Texto libre que escribió la persona y cómo le contesta el asistente. */
   exchange?: {text: string; reply: 'unknown' | 'invoices'};
   issued?: IssuedSummary;
+  rememberClient: boolean;
+  selectedClient?: string;
 }
 
 export const initialChat = (): ChatState => ({
   step: 'start',
+  rememberClient: true,
   data: {rfc: '', postalCode: '', regime: ''},
   touched: {rfc: false, postalCode: false, regime: false},
 });
@@ -71,19 +77,27 @@ const normalizePhrase = (text: string): string => text.toLowerCase().replace(/\s
 
 export type PhraseMatch = {kind: 'sale'; sale: Sale} | {kind: 'invoices'} | {kind: 'unknown'} | {kind: 'empty'};
 
-export function matchPhrase(text: string): PhraseMatch {
+export function matchPhrase(text: string, sales: readonly Sale[] = SALES): PhraseMatch {
   const phrase = normalizePhrase(text);
   if (!phrase) return {kind: 'empty'};
-  const sale = SALES.find(item => normalizePhrase(item.prompt) === phrase);
+  const sale = sales.find(item => normalizePhrase(item.prompt) === phrase);
   if (sale) return {kind: 'sale', sale};
   return phrase === normalizePhrase(SHOW_INVOICES_PROMPT) ? {kind: 'invoices'} : {kind: 'unknown'};
 }
 
-export function startSale(sale: Sale): ChatState {
+export function saleForClient(sale: Sale, client?: Client): Sale {
+  if (!client) return sale;
+  return {...sale, client: client.name, prompt: sale.prompt.replace(shortClientName(sale.client), () => shortClientName(client.name))};
+}
+
+export function startSale(sale: Sale, clients: readonly Client[]): ChatState {
+  const saved = clients.find(client => client.name === sale.client);
+  const chat = initialChat();
   return {
-    ...initialChat(),
+    ...chat,
     step: 'missing',
-    subject: {client: sale.client, concept: sale.concept, paymentMethod: sale.paymentMethod, subtotalCents: sale.subtotalCents, prompt: sale.prompt},
+    data: saved ? {rfc: saved.rfc, postalCode: saved.postalCode, regime: saved.regime} : chat.data,
+    subject: {client: saved?.name ?? sale.client, concept: sale.concept, paymentMethod: sale.paymentMethod, subtotalCents: sale.subtotalCents, prompt: sale.prompt, clientId: saved?.id},
   };
 }
 

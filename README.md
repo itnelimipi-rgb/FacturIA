@@ -1,43 +1,23 @@
 # FacturIA
 
-Conciliación documental de movimientos bancarios y CFDI. Desarrollo en `sprint-1`;
-la promoción a `main` requiere pruebas en staging y aprobación del usuario.
-Los avances se publican como puntos de guardado en esa rama del repositorio
-público, con la cuenta `d1512pb` y sin coautores de IA. `main` continúa intacto.
+## Sprint 2 · Demo conectado de facturación por chat
 
-## Landing y demo (rama `demo-landing`)
+FacturIA prepara una estructura de factura de prueba a partir de una venta en
+español. La aplicación conserva borradores, fichas y folios internos en
+PostgreSQL para cuentas de prueba. El chat usa Claude Haiku 5.5 o Sonnet 5.5
+cuando la plataforma está configurada.
 
-Esta rama, creada desde `sprint-1`, reemplaza la interfaz anterior por una landing
-y un demo simulado de «factura por chat» para florícolas de Villa Guerrero y
-Tenancingo. El backend (`src/server`, `src/app/api`, migraciones y motores) no
-cambió. El diseño aprobado está en [docs/diseno](docs/diseno/README.md).
-
-| Ruta | Qué es |
+| Ruta | Qué revisar |
 | --- | --- |
-| `/` | Landing: qué hace, cómo funciona y por qué el asistente no inventa datos fiscales |
-| `/demo` | Chat simulado: pide RFC, código postal y régimen fiscal, muestra el resumen y «emite» una factura de ejemplo |
-| `/demo/facturas` | «Mis facturas» con datos de ejemplo, búsqueda y filtros por mes y cliente |
+| `/` | Portada, ejemplos y preguntas frecuentes |
+| `/iniciar-sesion` y `/crear-cuenta` | Acceso y registro en el espacio de pruebas |
+| `/demo` | Análisis, datos pendientes, revisión y guardado de una estructura demo |
+| `/demo/facturas` | Borradores, detalle, filtros y descargas PDF y XML |
+| `/demo/clientes` y `/demo/ajustes` | Fichas de clientes, emisor, folios y apariencia |
 
-El demo corre **sólo en el navegador** con un guion fijo: no llama a ninguna API
-(tampoco a la de Claude), no usa base de datos, no guarda nada y no emite facturas
-reales. Cada pantalla lo dice: «Demo con datos de ejemplo. No emite facturas
-reales.» El nombre (provisional), el eslogan, la dirección de contacto y los
-colores viven en `src/lib/brand.ts`; mientras `contactEmail` esté vacío no se
-muestra la sección «Hablemos».
-
-## Modos
-
-- `/`, `/demo` y `/demo/facturas`: landing y demo simulado, sin base de datos.
-- API (`/api/*`): cuentas, sesiones, perfil y registros persistentes en PostgreSQL.
-  Requiere configurar la base y la autenticación; comienza vacía por usuario.
-  **Esta rama no tiene pantallas para ella**: se retiró la interfaz de `/workspace`
-  (registro, acceso, recuperación y panel). La API se usa directamente y con los
-  scripts `scripts/verify-*-http.mjs`. `/api/health` no cambió.
-
-El staging sigue publicado con la interfaz anterior hasta que se vuelva a anclar a
-un commit nuevo: su [demo](https://web-staging-b090.up.railway.app/demo) y su
-[espacio personal](https://web-staging-b090.up.railway.app/workspace) no son los de
-esta rama.
+El PDF y el XML llevan una advertencia de que carecen de validez fiscal. Para configurar
+la clave, probar el flujo y ver los requisitos de una versión con timbrado,
+consulta la [guía del demo conectado](docs/DEMO_FACTURACION.md).
 
 ## Prueba de uso sin ayuda
 

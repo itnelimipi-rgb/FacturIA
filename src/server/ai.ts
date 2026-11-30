@@ -18,15 +18,19 @@ export function aiConfigured(): boolean {
 /** Haiku by default; FACTURIA_AI_MODEL may select another Haiku or Sonnet model. */
 export function aiModel(): string {
   const model = process.env.FACTURIA_AI_MODEL?.trim();
-  return model && /^claude-(?:haiku|sonnet)-[a-z0-9.-]+$/.test(model) ? model : DEFAULT_MODEL;
+  return model === 'claude-sonnet-5-5' ? model : DEFAULT_MODEL;
 }
 
 /** The SDK surface used here, so tests can provide a recorded response instead of a network call. */
 export type MessagesClient = Pick<Anthropic, 'messages'>;
 
 let client: Anthropic | undefined;
-function anthropic(): Anthropic {
-  client ??= new Anthropic({apiKey: process.env.ANTHROPIC_API_KEY, timeout: 60_000, maxRetries: 1});
+export function anthropic(): Anthropic {
+  const workspace = process.env.ANTHROPIC_WORKSPACE_ID?.trim();
+  client ??= new Anthropic({
+    apiKey: process.env.ANTHROPIC_API_KEY?.trim(), baseURL: 'https://api.anthropic.com', timeout: 60_000, maxRetries: 1,
+    ...(workspace ? {defaultHeaders: {'anthropic-workspace-id': workspace}} : {}),
+  });
   return client;
 }
 
@@ -38,7 +42,7 @@ export async function enforceDailyAiBudget() {
   if (!result.allowed) throw new HttpError(429, 'La ayuda con IA alcanzó su límite de hoy. Puedes seguir capturando los datos a mano.');
 }
 
-function aiFailure(error: unknown): HttpError {
+export function aiFailure(error: unknown): HttpError {
   if (error instanceof HttpError) return error;
   if (error instanceof Anthropic.RateLimitError) return new HttpError(429, 'La IA está ocupada. Intenta de nuevo en un minuto.');
   if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {

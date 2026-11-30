@@ -1,31 +1,24 @@
 import type {Metadata, Viewport} from 'next';
 import './globals.css';
 import {brand, brandCssVariables} from '../lib/brand';
-import {inter, sora} from './fonts';
+import {ThemeProvider} from '../components/ui/Theme';
+import {hanken} from './fonts';
 
 export const metadata: Metadata = {
-  title: {default: `${brand.name} · ${brand.tagline}`, template: `%s · ${brand.name}`},
-  description: `${brand.description} ${brand.demoNotice}`,
+  title: {default: `${brand.name} · Facturas por chat para florícolas`, template: `%s · ${brand.name}`},
+  description: brand.description,
   applicationName: brand.name,
 };
 
-export const viewport: Viewport = {
-  width: 'device-width',
-  initialScale: 1,
-  themeColor: [
-    {media: '(prefers-color-scheme: light)', color: brand.colors.light.bg},
-    {media: '(prefers-color-scheme: dark)', color: brand.colors.dark.bg},
-  ],
-};
+export const viewport: Viewport = {width: 'device-width', initialScale: 1};
 
 export default function RootLayout({children}: {children: React.ReactNode}) {
   return (
-    <html lang="es" className={`${sora.variable} ${inter.variable}`}>
+    <html lang="es-MX" className={hanken.variable} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
-        {/* Valores constantes de src/lib/brand.ts, sin entrada de usuario. */}
         <style dangerouslySetInnerHTML={{__html: brandCssVariables()}} />
       </head>
-      <body className="min-h-dvh bg-bg font-sans text-ink antialiased">{children}</body>
+      <body><ThemeProvider>{children}</ThemeProvider></body>
     </html>
   );
 }

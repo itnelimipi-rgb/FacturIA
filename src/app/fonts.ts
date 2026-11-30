@@ -1,6 +1,12 @@
-import {Inter, Sora} from 'next/font/google';
+import localFont from 'next/font/local';
 
-// Solo lo importa layout.tsx: las funciones de next/font únicamente corren dentro del compilador de Next,
-// así que nada que se pruebe con node:test debe importar este archivo.
-export const sora = Sora({subsets: ['latin'], weight: ['500', '600', '700'], variable: '--font-sora', display: 'swap'});
-export const inter = Inter({subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-inter', display: 'swap'});
+export const hanken = localFont({
+  src: [
+    {path: './fonts/hanken-grotesk-400.woff2', weight: '400'},
+    {path: './fonts/hanken-grotesk-500.woff2', weight: '500'},
+    {path: './fonts/hanken-grotesk-600.woff2', weight: '600'},
+    {path: './fonts/hanken-grotesk-700.woff2', weight: '700'},
+  ],
+  variable: '--font-hanken',
+  display: 'swap',
+});

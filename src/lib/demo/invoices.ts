@@ -1,6 +1,7 @@
+import type {ClientData} from './chat';
 import {totalCents} from './money';
 
-export type InvoiceStatus = 'emitida' | 'borrador';
+export type InvoiceStatus = 'emitida' | 'borrador' | 'cancelada';
 
 export interface Invoice {
   id: string;
@@ -12,6 +13,9 @@ export interface Invoice {
   date: string;
   subtotalCents: number;
   status: InvoiceStatus;
+  clientData?: ClientData;
+  clientId?: string;
+  cancellationReason?: string;
 }
 
 const CLIENT_1 = 'Cliente Ejemplo, S.A. de C.V.';

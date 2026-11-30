@@ -4,7 +4,7 @@
  */
 
 /** «Hoy» del demo: fijo para que el guion sea reproducible. */
-export const DEMO_TODAY = '2026-11-08';
+export const DEMO_TODAY = '2026-11-11';
 /** Mes del demo: el que abre la frase «Mostrar mis facturas de este mes». */
 export const DEMO_MONTH = '2026-11';
 export const PAYMENT_METHOD = 'Transferencia';
@@ -20,7 +20,7 @@ export interface Sale {
 }
 
 export const SALES: readonly Sale[] = [
-  {id: 'clavel', prompt: 'Vendí 200 ramos de clavel a Cliente Ejemplo por 18,000 más IVA, pago por transferencia', client: 'Cliente Ejemplo, S.A. de C.V.', concept: '200 ramos de clavel', paymentMethod: PAYMENT_METHOD, subtotalCents: 1_800_000},
+  {id: 'clavel', prompt: 'Vendí 200 ramos de clavel a Cliente Ejemplo 4 por 18,000 más IVA, pago por transferencia', client: 'Cliente Ejemplo 4', concept: '200 ramos de clavel', paymentMethod: PAYMENT_METHOD, subtotalCents: 1_800_000},
   {id: 'rosa', prompt: 'Factura a Cliente Ejemplo: 50 cajas de rosa por 9,500 más IVA, pago por transferencia', client: 'Cliente Ejemplo, S.A. de C.V.', concept: '50 cajas de rosa', paymentMethod: PAYMENT_METHOD, subtotalCents: 950_000},
 ];
 
@@ -28,7 +28,7 @@ export const SHOW_INVOICES_PROMPT = 'Mostrar mis facturas de este mes';
 
 export const REGIMES = [
   'General de Ley Personas Morales',
-  'Personas Físicas con Actividades Empresariales y Profesionales',
+  'Personas Morales con Fines no Lucrativos',
   'Régimen Simplificado de Confianza',
 ] as const;
 
