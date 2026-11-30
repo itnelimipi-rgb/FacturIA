@@ -23,12 +23,14 @@ export const transferSchema = z.object({
   date: z.string().regex(/^(?:\d{2}[/.-]\d{2}[/.-]\d{4}|\d{4}-\d{2}-\d{2})$/).optional(),
 });
 export type Transfer = z.infer<typeof transferSchema>;
+export type InclusivePrice = {amount: string; perUnit: boolean; quote: string};
 export type DraftPayload = {
   fields: InvoiceFields;
   evidence: Evidence;
   mode: 'claude' | 'local' | 'manual';
   turns?: ChatTurn[];
   transfer?: Transfer;
+  inclusivePrice?: InclusivePrice;
 };
 
 const rfc = z.string().trim().toUpperCase().regex(/^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/);
@@ -36,15 +38,24 @@ const postalCode = z.string().trim().regex(/^\d{5}$/);
 const regime = z.string().trim().regex(/^\d{3}$/);
 export const issuerSchema = z.object({name: z.string().trim().min(2).max(180), rfc, postalCode, regime});
 export type Issuer = z.infer<typeof issuerSchema>;
+export const issuerProfileSchema = issuerSchema.extend({
+  productCode: z.string().trim().regex(/^(?:\d{8})?$/).optional(),
+  unitCode: z.string().trim().toUpperCase().regex(/^(?:[A-Z0-9]{2,3})?$/).optional(),
+});
+export type IssuerProfile = z.infer<typeof issuerProfileSchema>;
 export const clientSchema = issuerSchema.extend({
   cfdiUse: z.string().trim().toUpperCase().regex(/^[A-Z]\d{2}$/),
   email: z.union([z.literal(''), z.email().max(254)]),
 });
 export type Client = z.infer<typeof clientSchema>;
 
-export const SAMPLE_ISSUER: Issuer = {name: 'FLORÍCOLA EJEMPLO', rfc: 'FEJ190315AB1', postalCode: '51700', regime: '622'};
+export const SAMPLE_ISSUER: IssuerProfile = {name: 'FLORÍCOLA EJEMPLO', rfc: 'FEJ190315AB1', postalCode: '51700', regime: '622', productCode: '10326000', unitCode: 'H87'};
 export const SAMPLE_CLIENT: Client = {name: 'CLIENTE EJEMPLO 4', rfc: 'CEC2107013M8', postalCode: '51965', regime: '601', cfdiUse: 'G01', email: ''};
-export const SAMPLE_SALE = 'Vendí 200 ramos de clavel a Cliente Ejemplo 4 por 18,000 MXN antes de IVA, IVA 16%, pago por transferencia en una exhibición. Clave producto 10161600, clave unidad H87.';
+export const SAMPLE_SALE = 'Vendí 200 ramos de clavel a Cliente Ejemplo 4 por 18,000 MXN antes de IVA, IVA 16%, pago por transferencia en una exhibición.';
+
+export function isSampleIssuer(issuer: Issuer | null) {
+  return issuer?.rfc === SAMPLE_ISSUER.rfc && issuer.name === SAMPLE_ISSUER.name;
+}
 
 export type DraftStatus = 'draft' | 'saved' | 'canceled';
 export type SaleDraft = {
@@ -65,7 +76,7 @@ export function draftTurns(draft: SaleDraft | null) {
 
 export type Workspace = {
   name: string;
-  issuer: Issuer | null;
+  issuer: IssuerProfile | null;
   nextFolio: string;
   clients: Client[];
   drafts: SaleDraft[];
@@ -98,7 +109,7 @@ const valid: Partial<Record<Field, (value: string) => boolean>> = {
   paymentForm: value => /^(01|02|03|04|28|29|99)$/.test(value),
   paymentMethod: value => value === 'PUE' || value === 'PPD',
   quantity: value => decimal(value, 3, 999_999_999) !== null,
-  unitPrice: value => decimal(value, 2, 999_999_999) !== null,
+  unitPrice: value => decimal(value, 6, 9_999_999_990_000) !== null,
   subtotal: value => decimal(value, 2, 999_999_999) !== null,
 };
 
@@ -112,6 +123,31 @@ export function decimal(value: string, digits: number, maximum: number): number 
 
 export function formatCents(amount: number): string {
   return (amount / 100).toFixed(2);
+}
+
+function lineAmount(quantity: number, price: number) {
+  return Number((BigInt(quantity) * BigInt(price) + 5_000_000n) / 10_000_000n);
+}
+
+export function priceForSubtotal(subtotal: number, quantity: number) {
+  const price = Number((BigInt(subtotal) * 10_000_000n + BigInt(quantity) / 2n) / BigInt(quantity));
+  return price > 0 && price <= 9_999_999_990_000 && lineAmount(quantity, price) === subtotal ? price : null;
+}
+
+export function formatUnitPrice(price: number) {
+  return (price / 1_000_000).toFixed(6).replace(/(\.\d{2}\d*?)0+$/, '$1');
+}
+
+export function inclusiveAmounts(price: InclusivePrice, quantity: string, rate: string) {
+  const gross = decimal(price.amount, 2, 999_999_999);
+  const units = decimal(quantity, 3, 999_999_999);
+  if (gross === null || !['0', '16', 'exento'].includes(rate) || (price.perUnit && units === null)) return null;
+  const total = price.perUnit && units !== null ? lineAmount(units, gross * 10_000) : gross;
+  const taxRate = rate === '16' ? 16 : 0;
+  const subtotal = Math.round(total * 100 / (100 + taxRate));
+  if (subtotal < 1 || subtotal > 999_999_999 || subtotal + Math.round(subtotal * taxRate / 100) !== total) return null;
+  const unitPrice = units === null ? null : priceForSubtotal(subtotal, units);
+  return {subtotal: formatCents(subtotal), unitPrice: unitPrice === null ? '' : formatUnitPrice(unitPrice)};
 }
 
 export const folioLabel = (counter: number) => 'DEMO-' + String(counter).padStart(4, '0');
@@ -128,18 +164,17 @@ export function fromClient(input: InvoiceFields, client: Client): InvoiceFields 
   return {...input, customer: client.name, rfc: client.rfc, postalCode: client.postalCode, regime: client.regime, cfdiUse: client.cfdiUse};
 }
 
-export function reviewInvoice(input: InvoiceFields, issuer: Issuer | null) {
+export function reviewInvoice(input: InvoiceFields, issuer: Issuer | null, inclusivePrice?: InclusivePrice) {
   const errors: Partial<Record<Field, string>> = {};
   const missing = fields.filter(field => field !== 'unitPrice' && field !== 'subtotal' && !input[field].trim());
   for (const field of fields) {
     if (input[field] && valid[field] && !valid[field](input[field])) errors[field] = 'Revisa el valor de ' + fieldLabels[field].toLowerCase() + '.';
   }
   const quantity = decimal(input.quantity, 3, 999_999_999);
-  const price = decimal(input.unitPrice, 2, 999_999_999);
+  const price = decimal(input.unitPrice, 6, 9_999_999_990_000);
   const statedSubtotal = decimal(input.subtotal, 2, 999_999_999);
   if (!input.unitPrice && !input.subtotal) missing.push('subtotal');
-  const multiplied = quantity !== null && price !== null ? (BigInt(quantity) * BigInt(price) + 500n) / 1000n : null;
-  const calculated = multiplied === null ? null : Number(multiplied);
+  const calculated = quantity !== null && price !== null ? lineAmount(quantity, price) : null;
   if (calculated !== null && (calculated <= 0 || calculated > 999_999_999)) errors.unitPrice = 'El importe calculado excede el rango del demo.';
   if (statedSubtotal !== null && calculated !== null && calculated !== statedSubtotal) {
     errors.subtotal = 'El subtotal no coincide con la cantidad por el precio unitario.';
@@ -149,10 +184,14 @@ export function reviewInvoice(input: InvoiceFields, issuer: Issuer | null) {
     errors.paymentForm = 'Revisa que la forma y el método de pago sean compatibles.';
   }
   const subtotal = errors.subtotal || errors.unitPrice ? null : statedSubtotal ?? calculated;
-  const derivedPrice = subtotal !== null && quantity !== null && subtotal * 1000 % quantity === 0 ? (subtotal * 1000) / quantity : null;
+  const derivedPrice = subtotal !== null && quantity !== null ? priceForSubtotal(subtotal, quantity) : null;
   if (subtotal !== null && quantity !== null && price === null && derivedPrice === null) missing.push('unitPrice');
   const tax = subtotal !== null && !errors.tax && input.tax ? Math.round(subtotal * (input.tax === 'exento' ? 0 : Number(input.tax)) / 100) : null;
   const total = subtotal !== null && tax !== null ? subtotal + tax : null;
+  if (inclusivePrice && total !== null && (!inclusivePrice.perUnit || quantity !== null)) {
+    const expected = inclusiveAmounts(inclusivePrice, input.quantity, input.tax);
+    if (!expected || subtotal !== decimal(expected.subtotal, 2, 999_999_999)) errors.subtotal = 'El subtotal no coincide con el importe indicado con IVA.';
+  }
   return {missing, errors, needsIssuer: !issuer, subtotal, tax, total, price: price ?? derivedPrice,
     ready: !!issuer && missing.length === 0 && Object.keys(errors).length === 0 && subtotal !== null && total !== null};
 }
@@ -171,16 +210,16 @@ export type InvoiceOutput = {
   importes: {subtotal: string; iva: string; total: string};
 };
 
-export function invoiceOutput(input: InvoiceFields, issuer: Issuer, folio: string): InvoiceOutput | null {
-  const review = reviewInvoice(input, issuer);
+export function invoiceOutput(input: InvoiceFields, issuer: Issuer, folio: string, inclusivePrice?: InclusivePrice): InvoiceOutput | null {
+  const review = reviewInvoice(input, issuer, inclusivePrice);
   if (!review.ready || review.subtotal === null || review.price === null || review.tax === null || review.total === null) return null;
   return {
     demo: true, validezFiscal: false, aviso: fiscalNote, folioInterno: folio, tipo: 'Ingreso', referencia: 'CFDI 4.0',
-    emisor: issuer,
+    emisor: issuerSchema.parse(issuer),
     receptor: {name: input.customer, rfc: input.rfc, postalCode: input.postalCode, regime: input.regime, cfdiUse: input.cfdiUse},
     conceptos: [{
       descripcion: input.description, cantidad: input.quantity, unidad: input.unit,
-      claveProdServ: input.productCode, claveUnidad: input.unitCode, valorUnitario: formatCents(review.price),
+      claveProdServ: input.productCode, claveUnidad: input.unitCode, valorUnitario: formatUnitPrice(review.price),
       importe: formatCents(review.subtotal), iva: {tratamiento: input.tax === 'exento' ? 'exento' : input.tax + '%', importe: formatCents(review.tax)},
     }],
     pago: {moneda: input.currency, forma: input.paymentForm, metodo: input.paymentMethod},

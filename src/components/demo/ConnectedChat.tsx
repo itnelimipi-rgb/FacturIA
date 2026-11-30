@@ -4,7 +4,7 @@ import {ArrowLeft, ArrowUp, Check, ChevronDown, CircleCheck, Download, Eye, File
 import Link from 'next/link';
 import {useEffect, useRef, useState, type FormEvent} from 'react';
 import {draftTurns, fieldLabels, fields, fiscalNote, formatCents, fromClient, reviewInvoice, SAMPLE_SALE, type ChatTurn, type Field, type InvoiceFields, type SaleDraft, type Transfer, type Workspace} from '../../lib/invoiceDemo';
-import {looksLikeTransferReceipt, readTransfer} from '../../lib/invoiceDemoHelp';
+import {calculatedIva, looksLikeTransferReceipt, readTransfer, suggestedConcept} from '../../lib/invoiceDemoHelp';
 import {Modal} from '../ui/Modal';
 import {useConnectedDemo, type DemoResult} from './ConnectedProvider';
 import {DraftDelete} from './DraftDelete';
@@ -16,6 +16,7 @@ const selectOptions: Partial<Record<Field, [string, string][]>> = {
   paymentForm: [['01', '01 · Efectivo'], ['02', '02 · Cheque'], ['03', '03 · Transferencia'], ['04', '04 · Tarjeta de crédito'], ['28', '28 · Tarjeta de débito'], ['29', '29 · Tarjeta de servicios'], ['99', '99 · Por definir']],
   paymentMethod: [['PUE', 'PUE · Una exhibición'], ['PPD', 'PPD · Parcialidades o diferido']],
 };
+const saleFields: Field[] = ['description', 'unitPrice', 'subtotal', 'currency', 'tax', 'paymentForm', 'paymentMethod'];
 
 function InvoicePreview({data, workspace}: {data: InvoiceFields; workspace: Workspace}) {
   const review = reviewInvoice(data, workspace.issuer);
@@ -132,10 +133,10 @@ function Editor({workspace, draft, pending, mutate, startOver, talk, expanded}: 
   const [leaving, setLeaving] = useState(false);
   const [info, setInfo] = useState('');
   const [originallyPending] = useState(() => initialPending(draft.payload.fields, workspace));
-  const review = reviewInvoice(data, workspace.issuer);
-  const remaining = initialPending(data, workspace);
-  const missing = fields.filter(field => originallyPending.has(field));
-  const other = fields.filter(field => !originallyPending.has(field));
+  const review = reviewInvoice(data, workspace.issuer, draft.payload.inclusivePrice);
+  const remaining = new Set([...initialPending(data, workspace), ...Object.keys(review.errors) as Field[]]);
+  const missing = fields.filter(field => !saleFields.includes(field) && originallyPending.has(field));
+  const other = fields.filter(field => !saleFields.includes(field) && !originallyPending.has(field));
   const changed = fields.some(field => data[field] !== draft.payload.fields[field]);
 
   function update(field: Field, value: string) {
@@ -167,7 +168,8 @@ function Editor({workspace, draft, pending, mutate, startOver, talk, expanded}: 
       {remaining.has(field) && !data[field] && <small>Pendiente</small>}
       {review.errors[field] && <small className="error">{review.errors[field]}</small>}
       {!review.errors[field] && source && data[field] === draft.payload.fields[field] && <small title={source}>
-        {source.startsWith('Ficha guardada') ? 'Ficha de cliente guardada' : source.startsWith('Captura') ? 'Captura revisada' : 'Del mensaje'}
+        {source.startsWith('Ficha guardada') ? 'Ficha de cliente guardada' : source.startsWith('Captura') ? 'Captura revisada'
+          : [calculatedIva, suggestedConcept, 'Claves del perfil', 'Moneda del perfil demo'].includes(source) ? source : 'Del mensaje'}
       </small>}
     </label>;
   }
@@ -230,6 +232,10 @@ function Editor({workspace, draft, pending, mutate, startOver, talk, expanded}: 
             </select><ChevronDown aria-hidden="true" />
           </span>
         </label>}
+        <section className="stack" aria-labelledby="sale-fields-heading">
+          <h2 id="sale-fields-heading">Concepto, importes y pago</h2>
+          <div className="fiscal-fields">{saleFields.map(renderField)}</div>
+        </section>
         <div className="stack pending-data">
           <div><h2>{remaining.size ? 'Datos que faltan o requieren revisión' : 'Datos listos para revisar'}</h2>
             {remaining.size > 0 && <p className="note">Puedes responder en el chat o completar los campos marcados. Si borraste un dato, vuelve a capturarlo donde lo editaste.</p>}
@@ -323,6 +329,7 @@ export function ConnectedChat({workspace}: {workspace: Workspace}) {
         <section className="chat-main chat-start">
           <h1>¿Qué vendiste hoy?</h1>
           <p className="muted chat-intro">Cuenta tu venta o pregunta qué hace falta para facturar.</p>
+          {!workspace.issuer && <Link href="/demo/ajustes" className="demo-entry">Configurar emisor y claves habituales</Link>}
           <div className="actions">
             <button className="button" type="button" onClick={async () => {if (await mutate({kind: 'examples'})) setSample(previous => ({text: SAMPLE_SALE, id: (previous?.id ?? 0) + 1}));}} disabled={pending}>Cargar venta de ejemplo</button>
             <button className="button" type="button" disabled={pending} onClick={() => void mutate({kind: 'manual', id: crypto.randomUUID()})}>Captura manual</button>

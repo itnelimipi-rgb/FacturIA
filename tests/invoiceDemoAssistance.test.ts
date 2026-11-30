@@ -50,6 +50,8 @@ test('the assistant identifies a named client with real evidence and asks for a 
   assert.equal(result.fields.description, 'rosa');
   assert.equal(matchClient(result.fields, [SAMPLE_CLIENT])?.rfc, SAMPLE_CLIENT.rfc);
   assert.equal(matchClient({...result.fields, customer: 'Cliente Ejemplo'}, [SAMPLE_CLIENT]), undefined);
+  assert.equal(matchClient(emptyFields, [SAMPLE_CLIENT], 'Emite la factura para el cliente Ejemplo 4')?.rfc, SAMPLE_CLIENT.rfc);
+  assert.equal(matchClient(emptyFields, [SAMPLE_CLIENT], 'No es para Cliente Ejemplo 4'), undefined);
   assert.equal(matchClient(result.fields, [SAMPLE_CLIENT, {...SAMPLE_CLIENT, rfc: 'ABC260101EA1'}]), undefined);
 });
 
@@ -73,7 +75,8 @@ test('payment receipts yield only payment evidence and leave ambiguous amounts e
 });
 
 test('PDF and XML downloads are demo documents from the saved output', async () => {
-  const invoice = invoiceOutput(fromClient(evidenceDraft(SAMPLE_SALE).fields, {...SAMPLE_CLIENT, name: 'Flores & Ramos'}), SAMPLE_ISSUER, 'DEMO-0001');
+  const sample = proposals(emptyFields, evidenceDraft(SAMPLE_SALE), SAMPLE_ISSUER, 'sale');
+  const invoice = invoiceOutput(fromClient({...emptyFields, ...sample.changes}, {...SAMPLE_CLIENT, name: 'Flores & Ramos'}), SAMPLE_ISSUER, 'DEMO-0001');
   assert.ok(invoice);
   const xml = invoiceDemoXml(invoice, 'saved');
   const parsed = new XMLParser({ignoreAttributes: false, parseTagValue: false}).parse(xml).FacturaDemo;

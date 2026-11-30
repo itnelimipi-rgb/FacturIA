@@ -12,7 +12,10 @@ Cada estructura tiene un folio interno `DEMO-…`, `demo: true` y
    de prueba para empezar con un espacio vacío.
 2. En **Facturar**, pulsa **Cargar venta de ejemplo**. Aparece el
    mensaje y se agregan una ficha de emisor y una de cliente ficticios si
-   faltaban. Pulsa **Enviar al asistente**.
+   faltaban. Pulsa **Enviar a FacturIA**.
+   El perfil ficticio aporta la clave de producto 10326000 y la de unidad H87.
+   Puedes cambiar ambas en Ajustes o en el borrador. Al crear una cuenta se
+   solicitan como claves habituales opcionales.
 3. Revisa cantidad, concepto, ficha del comprador y resumen. La operación de
    ejemplo declara 200 ramos, $18,000 MXN antes de IVA y una tasa de 16% elegida
    para ilustrar el cálculo. El total esperado es $20,880.00 MXN.
@@ -23,7 +26,7 @@ Cada estructura tiene un folio interno `DEMO-…`, `demo: true` y
    son ambiguos. Busca los campos pendientes y verifica que no se pueda
    confirmar hasta completarlos. Puedes guardar el borrador y reanudarlo.
 6. Prueba **Captura manual** y pregunta en el chat qué te falta. Los datos
-   encontrados en respuestas sucesivas se muestran antes de aplicarlos. Usa
+   inequívocos se guardan directamente en campos editables del borrador. Usa
    **Volver a Facturar** para salir o **Eliminar borrador** para quitarlo del
    espacio de prueba. También puedes eliminarlo desde **Mis facturas**.
 7. En **Leer transferencia**, pega el texto, carga un PDF o una captura, o usa
@@ -46,8 +49,9 @@ humana de todas las propuestas, incluidos los datos detectados en texto libre.
    un workspace, agrega `ANTHROPIC_WORKSPACE_ID`. El ID de organización es una
    referencia opcional. La clave la lee el servidor y permanece fuera de Git.
    [Autenticación de Claude](https://platform.claude.com/docs/en/manage-claude/authentication)
-3. `FACTURIA_AI_MODEL` admite `claude-haiku-5-5` (predeterminado) o
-   `claude-sonnet-5-5`. El formulario selecciona análisis normal o alto.
+3. `FACTURIA_INVOICE_MODEL` define el modelo de facturación. El valor por defecto
+   es `claude-sonnet-5-5` con razonamiento adaptativo. También admite
+   `claude-haiku-5-5`. El formulario permite análisis normal o alto.
    El análisis respeta el límite diario del servidor y el límite por cuenta.
    Sin Claude se usa la detección local de expresiones explícitas y la
    captura manual sigue disponible. Reinicia la app al editar `.env.local`.
@@ -71,8 +75,10 @@ Se envía solamente el texto de la venta a Claude, con RFC y correos
 enmascarados. Nunca se envían al modelo fichas de clientes, archivos de sello
 ni datos de la cuenta. [Salidas estructuradas de Claude](https://platform.claude.com/docs/es/build-with-claude/structured-outputs)
 
-Los importes provienen de expresiones explícitas o de la captura, y se
-calculan en centavos. Una ficha guardada completa el receptor si coincide
+Los importes provienen de expresiones explícitas o de la captura. Por ejemplo,
+`140 con IVA incluido` con tasa de 16% produce subtotal $120.69, IVA $19.31 y
+total $140.00. Si dices explícitamente «cada ramo», el importe es por unidad.
+Una ficha guardada completa el receptor si coincide
 sin ambigüedad con la venta. Los datos faltantes quedan visibles en el
 formulario. El backend revalida al confirmar, impide contradicciones de
 importe y guarda una copia de la estructura con el folio en una única

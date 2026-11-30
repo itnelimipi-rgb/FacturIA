@@ -134,7 +134,7 @@ export function AuthScreen({mode, resetToken}: {mode: Mode; resetToken?: string}
           setRealMail(true);
           beginMail();
         } else {
-          router.replace('/demo');
+          router.replace(register ? '/demo/ajustes' : '/demo');
         }
       } catch (failure) {
         setError(failure instanceof Error ? failure.message : 'No pudimos completar la solicitud.');
@@ -185,7 +185,7 @@ export function AuthScreen({mode, resetToken}: {mode: Mode; resetToken?: string}
               <button className="button primary" type="submit" disabled={sending}>{register ? <UserRoundPlus aria-hidden="true" /> : mode === 'recover' ? <Mail aria-hidden="true" /> : <ArrowRight aria-hidden="true" />}
                 {sending ? 'Un momento…' : register ? 'Crear cuenta' : mode === 'recover' ? 'Enviar enlace' : 'Iniciar sesión'}
               </button>
-              {mode === 'login' && (features.available ? <Link className="button" href="/demo">Probar sin cuenta</Link> : <button className="button" type="button" onClick={() => { setEmail(ISSUER.email); setPassword(previewPassword); setError(''); }}>Usar cuenta de ejemplo</button>)}
+              {mode === 'login' && <Link className="button" href="/demo">Probar demo</Link>}
               {mode === 'login' && <p className="auth-switch">¿Aún no tienes cuenta? <Link href="/crear-cuenta">Crear cuenta</Link></p>}
               {register && <p className="auth-switch">¿Ya tienes cuenta? <Link href="/iniciar-sesion">Inicia sesión</Link></p>}
               {mode === 'recover' && <Link className="auth-back" href="/iniciar-sesion"><ArrowLeft aria-hidden="true" />Volver a iniciar sesión</Link>}

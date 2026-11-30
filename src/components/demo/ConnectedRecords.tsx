@@ -4,7 +4,7 @@ import {CircleCheck, Eye, LogOut, Pencil, Plus, Search, UserRound} from 'lucide-
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useState, type FormEvent} from 'react';
-import {clientSchema, fiscalNote, issuerSchema, type Client, type Issuer, type SaleDraft, type Workspace} from '../../lib/invoiceDemo';
+import {clientSchema, fiscalNote, issuerProfileSchema, type Client, type Issuer, type IssuerProfile, type SaleDraft, type Workspace} from '../../lib/invoiceDemo';
 import {Modal} from '../ui/Modal';
 import {ThemeOptions} from '../ui/Theme';
 import {DraftDelete} from './DraftDelete';
@@ -34,16 +34,17 @@ function useMutation() {
   return {mutate, pending, notice};
 }
 
-function FiscalForm({initial, pending, onSave}: {initial: Issuer | Client; pending: boolean; onSave: (data: Issuer | Client) => void}) {
-  const [data, setData] = useState(initial);
+function FiscalForm({initial, pending, onSave}: {initial: IssuerProfile | Client; pending: boolean; onSave: (data: IssuerProfile | Client) => void}) {
+  const [data, setData] = useState(() => 'cfdiUse' in initial ? initial : {productCode: '', unitCode: '', ...initial});
   const [error, setError] = useState('');
   const client = 'cfdiUse' in data;
-  const labels = {name: 'Nombre fiscal', rfc: 'RFC', postalCode: 'Código postal', regime: 'Régimen fiscal', cfdiUse: 'Uso de CFDI', email: 'Correo opcional'};
+  const labels = {name: 'Nombre fiscal', rfc: 'RFC', postalCode: 'Código postal', regime: 'Régimen fiscal',
+    cfdiUse: 'Uso de CFDI', email: 'Correo opcional', productCode: 'Clave habitual de producto o servicio (opcional)', unitCode: 'Clave habitual de unidad (opcional)'};
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const parsed = (client ? clientSchema : issuerSchema).safeParse(data);
+    const parsed = (client ? clientSchema : issuerProfileSchema).safeParse(data);
     if (!parsed.success) {
-      setError('Revisa el RFC, los códigos fiscales y el correo. La ficha debe usar datos ficticios.');
+      setError(client ? 'Revisa el RFC, los códigos fiscales y el correo.' : 'Revisa el RFC y las claves. Si tienes clave de producto, escribe sus 8 dígitos.');
       return;
     }
     setError('');
@@ -52,9 +53,9 @@ function FiscalForm({initial, pending, onSave}: {initial: Issuer | Client; pendi
   return <form className="stack" onSubmit={submit}>
     <p className="muted">Usa datos ficticios. Esta ficha solo se usa en estructuras demo.</p>
     {Object.entries(data).map(([key, value]) => <label className="field" key={key}>{labels[key as keyof typeof labels]}
-      <input className="control" required={key !== 'email'} type={key === 'email' ? 'email' : 'text'} value={value}
-        inputMode={key === 'postalCode' || key === 'regime' ? 'numeric' : 'text'}
-        maxLength={key === 'rfc' ? 13 : key === 'postalCode' ? 5 : key === 'regime' || key === 'cfdiUse' ? 3 : 180}
+      <input className="control" required={!['email', 'productCode', 'unitCode'].includes(key)} type={key === 'email' ? 'email' : 'text'} value={value}
+        inputMode={['postalCode', 'regime', 'productCode'].includes(key) ? 'numeric' : 'text'}
+        maxLength={key === 'rfc' ? 13 : key === 'postalCode' ? 5 : key === 'productCode' ? 8 : ['regime', 'cfdiUse', 'unitCode'].includes(key) ? 3 : 180}
         onChange={event => setData(previous => ({...previous, [key]: event.target.value}))} />
     </label>)}
     {error && <p className="error" role="alert">{error}</p>}
@@ -173,9 +174,15 @@ export function ConnectedSettings({workspace}: {workspace: Workspace}) {
   }
   return <main className="workspace-page settings-page">
     <h1>Ajustes</h1>
-    <section className="stack"><div><h2>Tu florícola</h2><p className="muted">Estos datos aparecen como emisor de las estructuras demo.</p></div>
-      {workspace.issuer && <dl className="settings-card settings-rows">{[['Razón social', workspace.issuer.name], ['RFC', workspace.issuer.rfc], ['Régimen', workspace.issuer.regime], ['Código postal de expedición', workspace.issuer.postalCode]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
-      <div className="actions"><button className="button" type="button" onClick={() => setEditing(true)}><Pencil aria-hidden="true" />Editar datos</button>
+    <section className="stack"><div><h2>{workspace.issuer ? 'Tu florícola' : 'Configura tu primera factura demo'}</h2>
+      <p className="muted">Agrega los datos del emisor. Guarda tus claves habituales para que FacturIA las sugiera en el borrador.</p></div>
+      {workspace.issuer ? <dl className="settings-card settings-rows">{[
+        ['Razón social', workspace.issuer.name], ['RFC', workspace.issuer.rfc], ['Régimen', workspace.issuer.regime],
+        ['Código postal de expedición', workspace.issuer.postalCode], ['Clave habitual de producto o servicio', workspace.issuer.productCode || 'Pendiente'],
+        ['Clave habitual de unidad', workspace.issuer.unitCode || 'Pendiente'],
+      ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+        : <FiscalForm initial={newIssuer} pending={pending} onSave={data => void mutate({kind: 'saveIssuer', issuer: data}, 'Emisor de prueba guardado.')} />}
+      <div className="actions">{workspace.issuer && <button className="button" type="button" onClick={() => setEditing(true)}><Pencil aria-hidden="true" />Editar datos</button>}
         <button className="button" type="button" onClick={() => void mutate({kind: 'examples'}, 'Emisor y cliente ficticios disponibles.')} disabled={pending}>Cargar datos ficticios</button></div>
     </section>
     <section className="stack"><h2>Sello digital</h2><p className="note">{fiscalNote} El demo guarda un folio interno y no solicita archivos de sello digital.</p></section>

@@ -1,6 +1,6 @@
 import {z} from 'zod';
-import {clientSchema, draftTurns, emptyFields, invoiceFieldsSchema, issuerSchema, transferSchema, type InvoiceFields, type Transfer} from '../../../lib/invoiceDemo';
-import {classifyHelp, looksLikeTransferReceipt, proposals, readTransfer, type Advice} from '../../../lib/invoiceDemoHelp';
+import {clientSchema, draftTurns, emptyFields, invoiceFieldsSchema, issuerProfileSchema, issuerSchema, transferSchema, type InvoiceFields, type Transfer} from '../../../lib/invoiceDemo';
+import {classifyHelp, looksLikeTransferReceipt, proposals, readTransfer, suggestedConcept, type Advice} from '../../../lib/invoiceDemoHelp';
 import {aiConfigured, enforceDailyAiBudget} from '../../../server/ai';
 import {getAuth, requireUser} from '../../../server/auth';
 import {databaseConfigured, getPool} from '../../../server/db';
@@ -25,7 +25,7 @@ const action = z.discriminatedUnion('kind', [
   z.object({kind: z.literal('update'), id: draftId, version, fields: invoiceFieldsSchema}),
   z.object({kind: z.literal('confirm'), id: draftId, version, issuer: issuerSchema}),
   z.object({kind: z.literal('cancel'), id: draftId}),
-  z.object({kind: z.literal('saveIssuer'), issuer: issuerSchema}),
+  z.object({kind: z.literal('saveIssuer'), issuer: issuerProfileSchema}),
   z.object({kind: z.literal('saveClient'), client: clientSchema, originalRfc: clientSchema.shape.rfc.optional()}),
   z.object({kind: z.literal('examples')}),
 ]);
@@ -33,7 +33,7 @@ const action = z.discriminatedUnion('kind', [
 async function analyzeMessage(text: string, level: 'medium' | 'high', userId: string, base: InvoiceFields): Promise<Analysis> {
   const fallback = {...evidenceDraft(text, undefined, base), topic: classifyHelp(text)};
   const shortReply = /^(?:RFC\s*[:=]?\s*)?[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/iu.test(text)
-    || (text.length <= 65 && !!(fallback.fields.unitPrice || fallback.fields.subtotal || fallback.evidence.description === text)
+    || (text.length <= 65 && !!(fallback.inclusivePrice || fallback.fields.unitPrice || fallback.fields.subtotal || fallback.evidence.description === text)
       && !/\b(?:vend[ií]|vendimos|entregu[eé]|a nombre de|cliente\s*:|para\s+)\b|[;\n]/iu.test(text));
   const straightforward = /^(?:[¿¡]\s*)?(?:qu[eé] (?:necesito|necesitas|falta)|(?:revisa|verifica) (?:el total|la factura)|no (?:conozco al (?:comprador|cliente)|tengo (?:sus datos|datos fiscales)))/iu.test(text)
     && !/\b(?:vend[ií]|entregu[eé]|a nombre de|para (?!facturar\b|hacer la factura\b)|cliente\s*:)|[;\n]/iu.test(text);
@@ -91,18 +91,22 @@ export async function POST(request: Request) {
           break;
         }
         const base = ('fields' in input ? input.fields : undefined) ?? existing?.payload.fields ?? emptyFields;
+        const previous = existing?.payload;
+        const extractionBase = previous?.evidence.description === suggestedConcept && previous.fields.description === base.description
+          ? {...base, description: ''} : base;
         const analysis = payment
           ? {fields: emptyFields, evidence: {}, mode: 'local', topic: 'payment'} as const
-          : await analyzeMessage(text, 'effort' in input ? input.effort : 'medium', user.id, base);
-        const payload = payment ? analysis : await repo.reuseClient(user.id, analysis, text);
+          : await analyzeMessage(text, 'effort' in input ? input.effort : 'medium', user.id, extractionBase);
+        const payload = payment ? analysis : await repo.reuseClient(user.id, analysis, text, base);
         const issuer = await repo.issuer(user.id);
         transfer = payment?.recognized ? payment : existing?.payload.transfer;
-        advice = proposals(base, payload, issuer, analysis.topic, payment ?? transfer);
+        advice = proposals(base, payload, issuer, analysis.topic, payment ?? transfer, previous);
         const progress = {
           turns: [...draftTurns(existing).slice(-(historyLimit - 2)), {role: 'user' as const, text},
             {role: 'assistant' as const, text: advice.reply, lists: advice.lists}],
           transfer,
           evidence: advice.evidence,
+          inclusivePrice: advice.inclusivePrice,
         };
         const fields = {...base, ...advice.changes};
         if (version === undefined) {

@@ -141,12 +141,27 @@ try {
   assert.equal(workspace.drafts.find(item => item.id === question.draft.id).payload.turns[1].lists.length, 2);
   const verification = await demo(secondary, {kind: 'assist', id: reopened.id, version: reopened.version, fields: reopened.payload.fields, text: 'Revisa la factura'});
   assert.doesNotMatch(verification.advice.lists[0].items.join(' '), /nombre fiscal|precio por unidad/);
+  const inclusive = (await demo(secondary, {kind: 'analyze', id: randomUUID(),
+    text: 'Factura para Cliente Ejemplo 4 por 2 ramos. Son 140 con IVA incluido. Pagaron de contado por SPEI.'})).draft;
+  const initial = inclusive.payload.fields;
+  assert.equal(inclusive.payload.mode, 'claude');
+  assert.deepEqual([initial.customer, initial.rfc, initial.postalCode, initial.regime, initial.cfdiUse],
+    ['CLIENTE EJEMPLO 4', 'CEC2107013M8', '51965', '601', 'G01']);
+  assert.deepEqual([initial.currency, initial.paymentForm, initial.paymentMethod, initial.tax], ['MXN', '03', 'PUE', '']);
+  assert.deepEqual([initial.description, initial.productCode, initial.unitCode, initial.subtotal, initial.unitPrice],
+    ['Venta de flores', '10326000', 'H87', '', '']);
+  const rated = (await demo(secondary, {kind: 'assist', id: inclusive.id, version: inclusive.version, fields: initial, text: 'El IVA es del 16%.'})).draft;
+  const detailed = (await demo(secondary, {kind: 'assist', id: rated.id, version: rated.version, fields: rated.payload.fields, text: 'Son de girasol'})).draft;
+  assert.deepEqual([detailed.payload.fields.tax, detailed.payload.fields.subtotal, detailed.payload.fields.unitPrice, detailed.payload.fields.description],
+    ['16', '120.69', '60.345', 'girasol']);
+  const invoice = (await demo(secondary, {kind: 'confirm', id: detailed.id, version: detailed.version, issuer})).draft;
+  assert.deepEqual(invoice.output.importes, {subtotal: '120.69', iva: '19.31', total: '140.00'});
   await demo(secondary, {kind: 'deleteDraft', id: seed, version: 1}, 404);
   await demo(secondary, {kind: 'deleteDraft', id: reopened.id, version: verification.draft.version});
   assert.ok(!(await demo(secondary)).workspace.drafts.some(item => item.id === reported.draft.id));
   const otherDownload = await fetch(new URL(publicRoute + '/' + seed + '/pdf', base), {headers: {Cookie: secondary}});
   assert.equal(otherDownload.status, 404);
-  console.log('Listas breves, reapertura con contexto y pago, análisis alto, aislamiento y concurrencia correctos.');
+  console.log('Reapertura, cliente por nombre, claves del perfil e IVA incluido correctos. Total esperado y obtenido: $140.00.');
 } finally {
   await request('/api/auth/sign-out', {body: {}, cookie: secondary});
 }

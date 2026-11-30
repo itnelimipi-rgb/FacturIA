@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {emptyFields, fromClient, invoiceOutput, reviewInvoice, SAMPLE_CLIENT, SAMPLE_ISSUER, SAMPLE_SALE} from '../src/lib/invoiceDemo';
 import {evidenceDraft} from '../src/server/invoiceDemoExtraction';
+import {proposals} from '../src/lib/invoiceDemoHelp';
 
-const ready = fromClient(evidenceDraft(SAMPLE_SALE).fields, SAMPLE_CLIENT);
+const sample = evidenceDraft(SAMPLE_SALE);
+const ready = fromClient({...emptyFields, ...proposals(emptyFields, sample, SAMPLE_ISSUER, 'sale').changes}, SAMPLE_CLIENT);
 
 test('an explicit sample creates a calculation with an internal folio and demo marker', () => {
   const output = invoiceOutput(ready, SAMPLE_ISSUER, 'DEMO-0001');
@@ -41,9 +43,42 @@ test('the backend refuses contradictory amounts and incompatible payment codes',
   assert.ok(mismatch.errors.subtotal);
   assert.ok(mismatch.errors.paymentForm);
   assert.equal(mismatch.ready, false);
-  const missingPrice = reviewInvoice({...ready, quantity: '3', subtotal: '10.00'}, SAMPLE_ISSUER);
-  assert.ok(missingPrice.missing.includes('unitPrice'));
+  const fractional = invoiceOutput({...ready, quantity: '3', subtotal: '10.00'}, SAMPLE_ISSUER, 'DEMO-0001');
+  assert.equal(fractional?.conceptos[0].valorUnitario, '3.333333');
   assert.equal(invoiceOutput({...ready, tax: ''}, SAMPLE_ISSUER, 'DEMO-0001'), null);
+});
+
+test('an inclusive line total is kept until IVA is known and calculates editable pre-tax amounts', () => {
+  const initial = evidenceDraft('2 ramos para Cliente Ejemplo 4. Son 140 con IVA incluido y me pagó en efectivo de contado.');
+  const draft = proposals(emptyFields, initial, SAMPLE_ISSUER, 'sale');
+  const known = {...emptyFields, ...draft.changes};
+  assert.equal(known.unitPrice, '');
+  assert.equal(known.subtotal, '');
+  assert.equal(known.description, 'Venta de flores');
+  assert.equal(known.paymentForm, '01');
+  assert.equal(known.paymentMethod, 'PUE');
+  assert.equal(known.currency, 'MXN');
+  assert.equal(known.productCode, '10326000');
+  assert.equal(known.unitCode, 'H87');
+  assert.equal(draft.inclusivePrice?.amount, '140');
+  const tax = evidenceDraft('El IVA es del 16%. Son de girasol', undefined, known);
+  const result = proposals(known, tax, SAMPLE_ISSUER, 'sale', undefined, {...initial, ...draft, fields: known});
+  assert.equal(result.changes.subtotal, '120.69');
+  assert.equal(result.changes.unitPrice, '60.345');
+  const full = fromClient({...known, ...result.changes}, SAMPLE_CLIENT);
+  assert.deepEqual(invoiceOutput(full, SAMPLE_ISSUER, 'DEMO-0001', result.inclusivePrice)?.importes, {subtotal: '120.69', iva: '19.31', total: '140.00'});
+  assert.equal(invoiceOutput({...full, unitPrice: '70', subtotal: '140'}, SAMPLE_ISSUER, 'DEMO-0001', result.inclusivePrice), null);
+});
+
+test('an explicit gross unit price uses the number of sold units and supports natural dropdown values', () => {
+  const extracted = evidenceDraft('Vendí 2 ramos de girasol en 140 pesos cada ramo con IVA incluido al 16%, en un solo pago con tarjeta de débito.');
+  const result = proposals(emptyFields, extracted, SAMPLE_ISSUER, 'sale');
+  assert.equal(result.inclusivePrice?.perUnit, true);
+  assert.equal(result.changes.subtotal, '241.38');
+  assert.equal(result.changes.unitPrice, '120.69');
+  assert.equal(result.changes.paymentForm, '28');
+  assert.equal(result.changes.paymentMethod, 'PUE');
+  assert.equal(result.changes.tax, '16');
 });
 
 test('conflicting tax values and a multi-product message do not produce a ready item', () => {
